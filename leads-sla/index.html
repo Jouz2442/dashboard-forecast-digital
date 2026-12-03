@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="7200">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leads, abiertos/cerrados y SLA – Diciembre 2026</title>
+<style>
+:root{--bg:#f5f6f8;--sf:#fff;--tx:#1c2733;--mu:#667585;--ln:#dde2e8;--ab:#2f6db5;--ce:#d98a1c;--ok:#1f8a5b;--bad:#c4452d;
+--c-Orgánico:#3f8f6b;--c-Search:#2f6db5;--c-Meta:#7b5cc4;--c-Paid:#d98a1c;--c-Own:#c2506b;--c-Remarketing:#8793a0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181f;--sf:#1a222b;--tx:#e6ebf0;--mu:#93a1af;--ln:#2c3742;--ok:#4cc08a;--bad:#ef7a64;--ab:#6aa3ea;--ce:#f0b04e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12181f;--sf:#1a222b;--tx:#e6ebf0;--mu:#93a1af;--ln:#2c3742;--ok:#4cc08a;--bad:#ef7a64;--ab:#6aa3ea;--ce:#f0b04e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 40px}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mu);margin:0 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:5px 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+button:focus-visible{outline:2px solid var(--c-Search);outline-offset:2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.k{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 14px}
+.k b{display:block;font-size:24px;letter-spacing:-.02em}.k span{color:var(--mu);font-size:12.5px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;color:var(--mu);font-size:12.5px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12.5px;width:max-content;min-width:100%}
+th,td{padding:5px 7px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{color:var(--mu);font-weight:600;position:sticky;top:0;background:var(--sf)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--sf);z-index:1}
+td.p{color:var(--mu);font-style:italic}td.t{font-weight:600}
+tr.sum td{font-weight:700;border-top:2px solid var(--ln)}
+td.we,th.we{background:color-mix(in srgb,var(--ln) 35%,transparent)}
+.note{color:var(--mu);font-size:12.5px;margin:10px 0 0;max-width:80ch}
+tr.g td{font-weight:600;background:color-mix(in srgb,var(--ln) 25%,var(--sf))}tr.g td:first-child{background:color-mix(in srgb,var(--ln) 25%,var(--sf))}th small{display:block;font-weight:400}.lb{color:var(--mu);font-size:12.5px;align-self:center}</style></head><body><main>
+<h1>Leads abiertos, cerrados y SLA</h1>
+<p class="sub" id="sub"></p>
+<div class="bar"><span class="lb">Call</span><div class="grp" id="gc"></div><span class="lb">Programa</span><div class="grp" id="gp"></div><span class="lb">Lead</span><div class="grp" id="ge"></div></div>
+<div class="bar"><span class="lb">Fuente</span><div class="grp" id="gf"></div></div>
+<div class="bar"><span class="lb">SLA</span><div class="grp" id="gs"></div></div>
+<div class="kpis" id="kp"></div>
+<div class="card"><h2>Leads por día</h2><div id="ch"></div><div class="leg"><span><span class="dot" style="background:var(--ab)"></span>Abiertos (1 o más mensajes entrantes)</span><span><span class="dot" style="background:var(--ce)"></span>Cerrados (0 mensajes entrantes)</span></div></div>
+<div class="card"><h2>Por call, programa y fuente</h2><div class="sc" id="t1"></div></div>
+<div class="card"><h2>Detalle diario: abiertos, cerrados, ON/OFF y SLA</h2><div class="sc" id="t2"></div></div>
+<div class="card"><h2>Por hora de creación</h2><div class="bar"><div class="grp" id="gm"></div></div><div class="sc" id="t3"></div></div>
+<div class="card"><h2>Por agente</h2><div class="sc" id="t4"></div>
+<p class="note">Cada lead es una conversación del reporte, contada por su fecha de creación. Abierto: public_messages_inbound ≥ 1; cerrado: = 0. Horario ON: creado entre las 9:00 y las 16:59, de lunes a sábado (la misma regla de tu Excel); el resto es OFF. SLA tiempo real: de la creación a la primera respuesta del agente, solo en leads con respuesta (sin respuesta se omiten). SLA como en tu Excel: diferencia entre la hora del día de creación y la de respuesta, sin contar el cambio de día, y con 0 en los leads sin respuesta. La fuente sale del nombre de la cola; "Inbound" son las colas leadsinbound. Se excluyó la cola de pruebas.</p></div>
+</main><script>
+const D={"mes":"Diciembre 2026","dias":["2026-12-01","2026-12-02","2026-12-03"],"corte":"03/12 09:56","calls":["SCC","Tcontakto"],"progs":["Onco","Salud"],"fu":["Orgánico","Search","Meta","Paid","Own Media","Inbound"],"ags":["Alex Arturo Lopez Alanis","Beatriz Oscco Ortiz","Darlene Teffany Montes Sanchez","Fabiola Rotceh Machado Bello","Gina Lizbeth Romero Ayala","Monica Yanet Vasquez Cubillas","Patricia Monica Rojas Gonzales","Sandra Rocio Alfaro Martinez","Silvia Arlen Vivanco Ramos","Yesenia Noemi Requena Gamarra"],"rows":[[0,0,3,9,1,20,0,0,47714,38686],[0,0,3,0,1,19,1,0,52631,33769],[0,0,5,5,1,15,1,1,125,125],[0,0,1,8,1,11,1,1,4480,4480],[0,0,4,5,1,9,0,1,1687,1687],[0,0,3,9,1,19,0,0,49871,36529],[0,0,2,9,1,20,0,0,46896,39504],[0,0,2,7,1,15,1,1,197,197],[0,0,4,9,1,13,0,1,74909,11491],[0,0,3,1,1,19,1,0,51273,35127],[0,0,0,9,1,14,1,1,5388,5388],[0,0,0,9,1,14,0,1,1259,1259],[0,0,0,9,1,6,0,0,15731,15731],[0,0,0,0,1,15,0,1,7765,7765],[0,0,2,0,1,2,0,0,24688,24688],[0,0,0,9,1,13,0,1,4484,4484],[0,0,0,9,1,9,0,1,6120,6120],[0,0,2,5,1,14,1,1,2048,2048],[0,0,0,9,1,17,0,0,59601,26799],[0,0,0,9,1,7,0,0,7180,7180],[0,0,3,9,1,21,0,0,43389,43011],[0,0,0,9,1,14,0,1,4476,4476],[0,0,1,5,1,9,1,1,2094,2094],[0,0,3,0,1,19,0,0,-1,0],[0,0,4,9,1,14,0,1,4782,4782],[0,0,0,9,1,11,0,1,7020,7020],[0,0,0,9,1,22,0,0,40416,45984],[0,0,1,5,1,10,1,1,1519,1519],[0,0,3,0,1,21,0,0,-1,0],[0,0,0,9,1,8,0,0,17397,17397],[0,0,0,0,1,18,0,0,57299,29101],[0,0,5,7,1,7,1,0,7480,7480],[0,0,1,7,0,9,1,1,1196,1196],[0,0,4,1,0,15,0,1,3557,3557],[0,0,4,0,0,17,0,0,56807,29593],[0,0,4,9,0,0,0,0,34598,34598],[0,0,2,9,0,6,0,0,15990,15990],[0,0,0,9,0,8,0,0,14084,14084],[0,0,2,9,0,9,0,1,24835,24835],[0,0,3,9,0,13,0,1,4510,4510],[0,0,2,0,0,9,0,1,7468,7468],[0,0,2,9,0,9,0,1,5948,5948],[0,0,0,0,0,20,0,0,48853,37547],[0,0,2,9,0,5,0,0,36235,36235],[0,0,2,9,0,15,0,1,64371,22029],[0,0,5,7,0,16,1,1,421,421],[0,0,0,8,0,23,1,0,36292,50108],[0,0,2,7,0,10,1,1,2064,2064],[0,0,1,9,0,5,0,0,14870,14870],[0,0,0,9,0,19,0,0,49874,36526],[0,0,1,9,0,9,0,1,5129,5129],[0,0,0,9,0,17,0,0,57591,28809],[0,0,0,9,0,17,0,0,57612,28788],[0,0,0,9,0,9,0,1,6608,6608],[0,0,4,9,0,18,0,0,54336,32064],[0,0,0,5,0,15,1,1,62015,24385],[0,0,0,0,0,20,0,0,47462,38938],[0,0,0,0,0,21,0,0,42584,43816],[0,0,3,9,0,20,0,0,44474,41926],[0,0,2,7,0,1,1,0,27163,27163],[0,0,1,5,0,13,1,1,1227,1227],[0,0,1,5,0,18,1,0,54080,32320],[0,0,3,0,1,19,0,0,-1,0],[0,0,0,0,1,4,0,0,18875,18875],[0,0,1,7,1,11,1,1,377,377],[0,0,4,8,1,18,1,0,54208,32192],[0,0,3,9,1,18,0,0,53968,32432],[0,0,4,0,1,2,0,0,25714,25714],[0,0,0,0,0,1,0,0,32494,32494],[0,0,2,9,0,14,0,1,4690,4690],[0,0,2,0,0,21,0,0,42438,43962],[0,0,4,0,0,18,0,0,53547,32853],[0,0,3,9,0,12,0,1,6586,6586],[0,0,0,0,0,19,0,0,49960,36440],[0,0,2,0,0,23,0,0,35707,50693],[0,0,1,1,0,23,1,0,36904,49496],[0,0,3,9,1,21,0,0,45438,40962],[0,0,1,9,1,20,0,0,49365,37035],[0,0,1,7,1,9,1,1,562,562],[0,0,1,8,1,8,1,0,1682,1682],[0,0,2,0,1,17,0,0,59005,27395],[0,0,4,9,1,13,0,1,74053,12347],[0,0,4,0,0,23,0,0,36927,49473],[0,0,0,5,0,0,1,0,39573,39573],[0,0,2,7,0,17,1,0,56729,29671],[0,0,2,9,0,9,0,1,7406,7406],[0,0,0,0,0,19,0,0,50075,36325],[0,0,3,8,1,19,1,0,49318,37082],[0,0,0,0,1,22,0,0,-1,0],[0,0,1,1,1,6,1,0,11577,11577],[0,0,1,9,1,1,0,0,29565,29565],[0,0,0,7,1,11,1,1,255,255],[0,0,0,9,1,10,0,1,19187,19187],[0,0,0,9,1,10,0,1,4390,4390],[0,0,0,5,1,22,1,0,39277,47123],[0,0,0,1,1,19,1,0,52914,33486],[0,0,1,9,1,23,0,0,38510,47890],[0,0,2,8,1,6,1,0,9473,9473],[0,0,2,5,1,12,1,1,976,976],[0,0,4,1,0,13,1,1,3947,3947],[0,0,3,9,0,19,0,0,51090,35310],[0,0,3,9,0,14,0,1,4435,4435],[0,0,5,7,0,22,1,0,40160,46240],[0,0,2,9,0,16,0,1,60050,26350],[0,0,4,7,0,9,1,1,1120,1120],[0,0,0,1,0,17,1,0,58174,28226],[0,0,2,0,0,20,0,0,48130,38270],[0,0,0,5,0,13,1,1,1893,1893],[0,0,0,9,0,9,0,1,6802,6802],[0,0,0,9,0,11,0,1,4078,4078],[0,0,2,9,0,14,0,1,69568,16832],[0,0,4,0,0,15,0,1,79450,6950],[0,0,3,0,0,21,0,0,42455,43945],[0,0,2,9,0,6,0,0,16741,16741],[0,0,0,9,0,9,0,1,6872,6872],[0,0,0,9,0,16,0,1,59754,26646],[0,0,0,9,0,16,0,1,60360,26040],[0,0,0,0,1,15,0,1,6598,6598],[0,0,1,5,1,10,1,1,2543,2543],[0,0,1,9,0,16,0,1,58845,27555],[0,0,4,9,0,19,0,0,50000,36400],[0,0,1,7,0,9,1,1,1211,1211],[0,0,1,9,0,11,0,1,4847,4847],[0,0,1,9,0,21,0,0,43993,42407],[0,0,0,9,0,17,1,0,58491,27909],[0,0,3,9,0,20,0,0,46639,39761],[0,0,0,0,0,0,0,0,29699,29699],[0,0,0,9,1,4,0,0,16098,16098],[0,0,0,0,1,21,0,0,-1,0],[0,0,4,8,0,9,0,1,3486,3486],[0,0,0,9,0,23,0,0,34504,51896],[0,0,3,8,0,18,1,0,51681,34719],[0,0,3,0,0,19,0,0,52327,34073],[0,0,4,9,0,13,1,1,4540,4540],[0,0,2,1,0,14,1,1,629,629],[0,0,0,0,0,20,0,0,46844,39556],[0,0,4,9,1,11,0,1,6772,6772],[0,0,2,0,1,20,0,0,-1,0],[0,0,2,0,1,6,0,0,10558,10558],[0,0,0,9,1,18,0,0,56703,29697],[0,0,4,5,1,13,1,1,2726,2726],[0,0,0,5,1,10,1,1,1887,1887],[0,0,3,0,1,21,0,0,-1,0],[0,0,3,0,1,19,0,0,53266,33134],[0,0,4,5,1,18,1,0,54729,31671],[0,0,0,7,1,20,1,0,47435,38965],[0,0,2,7,1,14,1,1,367,367],[0,0,1,5,1,11,1,1,1520,1520],[0,0,0,0,0,15,1,1,65601,20799],[0,0,1,5,0,12,1,1,3021,3021],[0,0,2,9,0,22,0,0,38594,47806],[0,0,5,7,0,12,1,1,1701,1701],[0,0,0,9,1,19,0,0,50759,35641],[0,0,0,9,1,11,0,1,9317,9317],[0,0,1,8,1,15,1,1,206,206],[0,0,0,0,1,19,0,0,-1,0],[0,0,2,8,0,5,1,0,14897,14897],[0,0,0,9,2,9,0,1,1350,1350],[0,0,5,7,2,9,1,1,1439,1439],[0,0,4,0,2,3,0,0,-1,0],[0,0,5,8,2,9,1,1,1018,1018],[0,0,0,0,2,3,0,0,-1,0],[0,0,0,0,2,0,0,0,-1,0],[1,1,3,2,1,8,1,0,638,638],[1,1,3,2,1,19,1,0,48332,38068],[1,1,3,6,1,17,1,0,57340,29060],[1,1,3,2,1,23,1,0,33838,52562],[1,1,3,6,1,9,1,1,1234,1234],[1,1,3,2,1,8,0,0,2029,2029],[1,1,3,2,1,8,0,0,990,990],[1,1,3,4,1,11,1,1,1043,1043],[1,1,3,2,1,2,0,0,20195,20195],[1,1,3,2,1,9,1,1,548,548],[1,1,3,6,1,15,1,1,1709,1709],[1,1,3,2,1,10,1,1,118,118],[1,1,3,2,1,6,1,0,5338,5338],[1,0,2,2,1,13,1,1,78,78],[1,1,3,6,1,17,0,0,-1,0],[1,1,3,2,1,9,1,1,1096,1096],[1,1,3,2,1,13,1,1,45,45],[1,1,3,2,1,22,0,0,34290,52110],[1,1,3,6,1,17,1,0,1132,1132],[1,1,3,2,1,6,0,0,6234,6234],[1,1,4,4,1,12,1,1,394,394],[1,1,3,2,0,22,1,0,35376,51024],[1,1,3,2,0,7,0,0,1439,1439],[1,1,3,2,0,4,0,0,10147,10147],[1,1,3,6,0,18,1,0,1656,1656],[1,0,2,6,0,11,1,1,781,781],[1,1,3,6,0,15,1,1,964,964],[1,1,3,2,0,7,1,0,956,956],[1,1,3,4,0,15,1,1,1594,1594],[1,1,3,3,0,11,0,1,1823,1823],[1,1,3,6,0,17,1,0,124,124],[1,1,3,2,0,20,0,0,40131,46269],[1,1,3,2,0,0,1,0,25341,25341],[1,1,3,6,0,18,1,0,966,966],[1,1,3,2,0,7,0,0,1887,1887],[1,1,3,2,0,8,1,0,1238,1238],[1,1,3,2,1,8,1,0,817,817],[1,1,3,2,0,22,1,0,33022,53378],[1,1,3,2,0,23,0,0,32717,53683],[1,1,3,2,1,22,1,0,37012,49388],[1,0,2,2,1,8,1,0,320,320],[1,1,3,6,1,10,0,1,949,949],[1,1,3,2,1,19,0,0,46611,39789],[1,1,3,2,1,21,1,0,40635,45765],[1,1,0,3,0,10,0,1,16358,16358],[1,1,3,2,0,0,1,0,25338,25338],[1,1,4,2,0,22,0,0,34685,51715],[1,1,3,2,1,23,0,0,32919,53481],[1,1,0,6,1,17,0,0,2345,2345],[1,1,3,2,1,7,0,0,1156,1156],[1,1,3,2,1,12,0,1,1169,1169],[1,1,3,2,0,6,1,0,4169,4169],[1,1,3,2,0,6,0,0,4227,4227],[1,1,3,2,0,0,0,0,25533,25533],[1,1,3,2,0,9,1,1,291,291],[1,1,3,2,0,0,1,0,25485,25485],[1,1,3,4,0,16,0,1,68191,18209],[1,1,3,6,0,11,0,1,1820,1820],[1,1,3,2,0,23,0,0,30946,55454],[1,1,3,6,0,12,1,1,134,134],[1,1,3,2,0,5,0,0,9556,9556],[1,1,3,4,0,11,1,1,1412,1412],[1,1,3,3,0,9,1,1,293,293],[1,1,3,2,0,8,0,0,967,967],[1,1,3,2,0,8,1,0,340,340],[1,1,3,2,1,13,1,1,1051,1051],[1,1,0,6,1,17,0,0,1057,1057],[1,1,3,2,0,0,0,0,26328,26328],[1,1,3,2,0,19,1,0,44070,42330],[1,1,3,6,0,16,1,1,1188,1188],[1,1,4,2,0,8,1,0,50,50],[1,1,3,2,1,23,1,0,31753,54647],[1,1,3,2,1,13,1,1,449,449],[1,1,3,2,1,16,0,1,1002,1002],[1,0,2,2,1,21,1,0,40018,46382],[1,0,2,6,1,17,1,0,370,370],[1,0,2,6,0,15,1,1,462,462],[1,1,3,4,0,13,1,1,8498,8498],[1,1,0,6,0,18,0,0,1551,1551],[1,1,3,2,1,16,0,1,1010,1010],[1,1,3,6,1,10,0,1,1354,1354],[1,1,3,2,1,19,1,0,48282,38118],[1,1,3,2,1,22,1,0,37584,48816],[1,1,3,2,1,6,1,0,6749,6749],[1,0,2,3,0,9,1,1,70,70],[1,1,0,4,0,13,1,1,1808,1808],[1,1,3,6,0,16,0,1,1039,1039],[1,1,3,2,1,0,0,0,26736,26736],[1,1,3,2,1,22,1,0,35929,50471],[1,1,3,2,0,21,1,0,37871,48529],[1,1,3,6,0,17,1,0,1023,1023],[1,1,3,2,2,7,0,0,3210,3210],[1,1,3,2,2,8,0,0,1535,1535],[1,0,2,6,2,9,1,1,1400,1400],[1,1,3,2,2,6,0,0,8256,8256],[1,1,0,6,2,9,0,1,-1,0],[1,1,3,2,2,1,0,0,24149,24149],[1,1,3,6,2,9,1,1,319,319],[1,1,3,2,2,7,1,0,5473,5473],[1,1,3,2,2,4,0,0,15373,15373],[1,1,3,2,2,1,0,0,25313,25313]]};
+const N=D.dias.length,WD=["dom","lun","mar","mié","jue","vie","sáb"];
+const dow=i=>new Date(D.dias[i]+"T12:00:00").getDay(),we=i=>[0,6].includes(dow(i));
+let st={c:"Todos",p:"Todos",f:new Set(D.fu),e:"Todos",s:"xl",m:"n"};
+const fmt=n=>Math.round(n).toLocaleString("es-PE"),pc=(a,b)=>b?(a/b*100).toFixed(0)+" %":"–";
+const hms=s=>{s=Math.round(s);return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const sla=S=>{if(st.s==="real"){const v=S.filter(r=>r[8]>=0);return v.length?v.reduce((a,r)=>a+r[8],0)/v.length:null}return S.length?S.reduce((a,r)=>a+r[9],0)/S.length:null};
+const sv=v=>v===null?"–":hms(v);
+function btn(id,items,on,click){const g=document.getElementById(id);g.innerHTML="";items.forEach(k=>{const b=document.createElement("button");b.setAttribute("aria-pressed",on(k[0]));b.textContent=k[1];b.onclick=()=>{click(k[0]);draw()};g.appendChild(b)})}
+const same=a=>a.map(x=>[x,x]);
+function draw(){
+ btn("gc",same(["Todos",...D.calls]),k=>st.c===k,k=>st.c=k);
+ btn("gp",same(["Todos",...D.progs]),k=>st.p===k,k=>st.p=k);
+ btn("gf",same(D.fu),k=>st.f.has(k),k=>{st.f.has(k)?st.f.delete(k):st.f.add(k)});
+ btn("ge",[["Todos","Todos"],["ab","Abiertos"],["ce","Cerrados"]],k=>st.e===k,k=>st.e=k);
+ btn("gs",[["xl","SLA como en tu Excel"],["real","SLA tiempo real"]],k=>st.s===k,k=>st.s=k);
+ btn("gm",[["n","Cantidad"],["p","% del día"],["s","SLA promedio"]],k=>st.m===k,k=>st.m=k);
+ const R=D.rows.filter(r=>(st.c==="Todos"||D.calls[r[0]]===st.c)&&(st.p==="Todos"||D.progs[r[1]]===st.p)&&st.f.has(D.fu[r[2]])&&(st.e==="Todos"||(st.e==="ab")===(r[6]===1)));
+ const ab=R.filter(r=>r[6]).length,tot=R.length,on=R.filter(r=>r[7]),off=R.filter(r=>!r[7]);
+ document.getElementById("sub").textContent=`${D.mes} · datos hasta el ${D.corte} (el último día es parcial)`;
+ document.getElementById("kp").innerHTML=[[fmt(tot),"Leads en total"],[fmt(ab),`Abiertos · ${pc(ab,tot)}`],[fmt(tot-ab),`Cerrados · ${pc(tot-ab,tot)}`],[pc(on.length,tot),`Leads en horario ON (${fmt(on.length)})`],[sv(sla(on)),"SLA promedio ON"],[sv(sla(off)),"SLA promedio OFF"]].map(x=>`<div class="k"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+ const by=Array.from({length:N},()=>[]);R.forEach(r=>by[r[4]].push(r));
+ chart(by);t1(R);t2(by);
+ mat("t3",R,by,r=>String(r[5]).padStart(2,"0"));mat("t4",R,by,r=>D.ags[r[3]]);
+}
+function chart(by){
+ const W=1100,Ht=240,L=44,B=24,T=10,pw=W-L-4,ph=Ht-B-T,bw=pw/N,a=by.map(x=>x.filter(r=>r[6]).length),c=by.map((x,i)=>x.length-a[i]),mx=Math.max(1,...by.map(x=>x.length))*1.08;
+ let s=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Leads abiertos y cerrados por día">`;
+ for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+=`<line x1="${L}" x2="${W-4}" y1="${y}" y2="${y}" stroke="var(--ln)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mu)">${fmt(mx*k/4)}</text>`}
+ by.forEach((x,i)=>{const ha=a[i]/mx*ph,hc=c[i]/mx*ph,xx=L+i*bw+2,op=i===N-1?.5:1;
+  s+=`<rect x="${xx}" y="${T+ph-ha}" width="${bw-4}" height="${ha}" fill="var(--ab)" opacity="${op}"><title>${i+1}/${D.dias[0].slice(5,7)} abiertos: ${a[i]}</title></rect><rect x="${xx}" y="${T+ph-ha-hc}" width="${bw-4}" height="${hc}" fill="var(--ce)" opacity="${op}"><title>${i+1}/${D.dias[0].slice(5,7)} cerrados: ${c[i]}</title></rect><text x="${xx+(bw-4)/2}" y="${Ht-7}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}</text>`});
+ document.getElementById("ch").innerHTML=s+"</svg>";
+}
+function t1(R){
+ const m={};R.forEach(r=>{const k=D.calls[r[0]]+" · "+D.progs[r[1]]+" · "+D.fu[r[2]];(m[k]=m[k]||[0,0]);m[k][r[6]?0:1]++});
+ const ks=Object.keys(m).sort((a,b)=>m[b][0]+m[b][1]-m[a][0]-m[a][1]);let A=0,C=0;
+ let h=`<table><thead><tr><th>Call · programa · fuente</th><th>Total</th><th>Abiertos</th><th>Cerrados</th><th>% abiertos</th></tr></thead><tbody>`;
+ ks.forEach(k=>{const[a,c]=m[k];A+=a;C+=c;h+=`<tr><td>${k}</td><td class="t">${fmt(a+c)}</td><td>${fmt(a)}</td><td>${fmt(c)}</td><td>${pc(a,a+c)}</td></tr>`});
+ document.getElementById("t1").innerHTML=h+`<tr class="sum"><td>Total</td><td>${fmt(A+C)}</td><td>${fmt(A)}</td><td>${fmt(C)}</td><td>${pc(A,A+C)}</td></tr></tbody></table>`;
+}
+const head=first=>`<thead><tr><th>${first}</th>`+Array.from({length:N},(_,i)=>`<th class="${we(i)?"we":""}">${i+1}<small>${WD[dow(i)]}</small></th>`).join("")+`<th>Total</th></tr></thead>`;
+function t2(by){
+ const all=by.flat(),row=(l,f,c)=>`<tr${c?` class="${c}"`:""}><td>${l}</td>`+[...by,all].map((S,i)=>`<td class="${i<N&&we(i)?"we":""}">${f(S)}</td>`).join("")+`</tr>`;
+ const ab=S=>S.filter(r=>r[6]).length,on=S=>S.filter(r=>r[7]);
+ document.getElementById("t2").innerHTML=`<table>${head("")}<tbody>`+row("Abiertos",S=>fmt(ab(S)))+row("Cerrados",S=>fmt(S.length-ab(S)))+row("Total",S=>fmt(S.length),"sum")+row("% abiertos",S=>pc(ab(S),S.length))+row("Leads ON",S=>fmt(on(S).length))+row("Leads OFF",S=>fmt(S.length-on(S).length))+row("% ON",S=>pc(on(S).length,S.length))+row("SLA ON",S=>sv(sla(on(S))))+row("SLA OFF",S=>sv(sla(S.filter(r=>!r[7]))))+row("SLA total",S=>sv(sla(S)),"sum")+`</tbody></table>`;
+}
+function mat(id,R,by,key){
+ const dt=[...by.map(x=>x.length),R.length];
+ const cell=(S,i)=>!S.length?"":st.m==="n"?fmt(S.length):st.m==="p"?pc(S.length,dt[i]):sv(sla(S));
+ const line=(l,fn,c)=>`<tr${c?` class="${c}"`:""}><td>${l}</td>`+[...by,R].map((S,i)=>`<td class="${i<N&&we(i)?"we":""}">${cell(fn(S),i)}</td>`).join("")+`</tr>`;
+ let h=`<table>${head(id==="t3"?"Hora de creación":"Agente")}<tbody>`;
+ [0,1].forEach(e=>{const keys=[...new Set(R.filter(r=>r[7]===e).map(key))].sort();
+  h+=line(e?"ON":"OFF",S=>S.filter(r=>r[7]===e),"g");keys.forEach(k=>h+=line(k,S=>S.filter(r=>r[7]===e&&key(r)===k)))});
+ document.getElementById(id).innerHTML=h+line("Total general",S=>S,"sum")+"</tbody></table>";
+}
+draw();
+</script></body></html>
