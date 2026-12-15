@@ -458,26 +458,26 @@ function renderRint(){
   $("rintSub").textContent=`${dm(a)} a ${dm(b)} · ${filtroTxt()} · ${lista.length} integraciones (${conDatos} con leads en el rango). Leads = recuento distinto por persona, sin remarketing. Metas = forecast al ${dm(hc)} (leads del rango completo: ${n0(T.MR)}, altas: ${n0(T.AR)}). %CR real = ${base.toLowerCase()} ÷ leads; meta %CR = altas ÷ leads del forecast. Meta por integración = su línea del forecast (CUOTA); * = línea compartida con otras integraciones (pasa el mouse para ver cuáles). BIZNES 2 tiene una sola meta para todas sus integraciones. Afiliaciones y %CR solo por grupo (ventas no traen la integración).`;
   const dcols = rCols==="dia" ? dias.filter(d=>d<=DATA.corte) : [];
   const difN=v=>(v>0?"+":"")+n0(v), cd=v=>v>=0?"p-good":"p-bad";
-  const L=s=>`<td style="text-align:left">${s}</td>`;
+  const L=s=>`<td style="text-align:left">${s}</td>`, showC=c==="Total", LC=s=>showC?L(s):"";
   const crOf=(o)=>div(base==="Afiliaciones"?o.af:o.ct, o.P.size);
   const cols=["Leads","Meta leads","% Cumpl","Dif","Afiliaciones","Meta afil.","% Cumpl afil.","Dif afil.","Contratantes","%CR real","Meta %CR","% Cumpl CR","% de los leads"];
-  const head=`<thead><tr><th>Integración</th><th style="text-align:left">Grupo</th><th style="text-align:left">Call</th>${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}${cols.map(x=>`<th>${x}</th>`).join("")}</tr></thead>`;
+  const head=`<thead><tr><th>Integración</th>${showC?'<th style="text-align:left">Call</th>':""}${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}${cols.map(x=>`<th>${x}</th>`).join("")}</tr></thead>`;
   const resumen=o=>{const ld=o.P.size, cr=crOf(o), mcr=div(o.A,o.M);
     return `<td><b>${n0(ld)}</b></td><td>${n0(o.M)}</td><td class="${clsP(div(ld,o.M))}">${pct(div(ld,o.M))}</td><td class="${cd(ld-o.M)}">${difN(ld-o.M)}</td>`
     + `<td><b>${n0(o.af)}</b></td><td>${n0(o.A)}</td><td class="${clsP(div(o.af,o.A))}">${pct(div(o.af,o.A))}</td><td class="${cd(o.af-o.A)}">${difN(o.af-o.A)}</td>`
     + `<td>${n0(o.ct)}</td><td><b>${pct(cr)}</b></td><td>${pct(mcr)}</td><td class="${clsP(cr&&mcr?cr/mcr:null)}">${pct(cr&&mcr?cr/mcr:null)}</td><td>${pct(div(ld,tot))}</td>`};
   const vacio=k=>`<td></td>`.repeat(k);
   const diaLd=(o,cls)=>dcols.map(d=>{const v=o.D[d]?o.D[d].size:0;return `<td class="${cls?clsP(div(v,o.MD[d])):""}" title="Meta ${n0(o.MD[d]||0)}">${n0(v)}</td>`}).join("");
-  const filaX=(lab,fn)=>`<tr class="meta"><td>${lab}</td>${L("")}${L("")}${dcols.map(d=>fn(d)).join("")}${vacio(cols.length)}</tr>`;
+  const filaX=(lab,fn)=>`<tr class="meta"><td>${lab}</td>${LC("")}${dcols.map(d=>fn(d)).join("")}${vacio(cols.length)}</tr>`;
   const V=(o,d)=>o.VD[d]||{ct:0,af:0};
   const metaInt=x=>{const l=lineOf(x.k), o=l&&LN[x.neg+"|"+l]; if(!o||!o.M) return `<td title="Sin línea de forecast para esta integración">–</td><td></td><td></td>`;
     const comp=o.ints.size>1, real=comp?o.P.size:x.n, t=`Meta de la línea "${l}" (${x.neg})`+(comp?` (compartida con ${[...o.ints].filter(i=>i!==x.k).join(", ")}; se compara con ${n0(o.P.size)} leads de toda la línea)`:"");
     return `<td title="${t}">${n0(o.M)}${comp?" *":""}</td><td class="${clsP(div(real,o.M))}" title="${t}">${pct(div(real,o.M))}</td><td class="${cd(real-o.M)}" title="${t}">${difN(real-o.M)}</td>`};
-  let body=`<tr class="tot"><td>Total</td>${L("")}${L("")}${diaLd(T,1)}${resumen(T)}</tr>`;
+  let body=`<tr class="tot"><td>Total</td>${LC("")}${diaLd(T,1)}${resumen(T)}</tr>`;
   let pie="";
   if(dcols.length){
     const ldD=d=>T.D[d]?T.D[d].size:0;
-    pie=`<tr class="tot"><td>Total (resumen vs meta)</td>${L("")}${L("")}${diaLd(T,1)}${resumen(T)}</tr>` + filaX("Meta leads",d=>`<td>${n0(T.MD[d]||0)}</td>`)
+    pie=`<tr class="tot"><td>Total (resumen vs meta)</td>${LC("")}${diaLd(T,1)}${resumen(T)}</tr>` + filaX("Meta leads",d=>`<td>${n0(T.MD[d]||0)}</td>`)
       + filaX("% Cumpl leads",d=>{const v=div(ldD(d),T.MD[d]);return `<td class="${clsP(v)}">${pct(v)}</td>`})
       + filaX("Dif leads",d=>{const v=ldD(d)-(T.MD[d]||0);return `<td class="${cd(v)}">${difN(v)}</td>`})
       + filaX("Afiliaciones",d=>`<td>${n0(V(T,d).af)}</td>`)
@@ -488,9 +488,9 @@ function renderRint(){
       + filaX("Meta %CR",d=>`<td>${pct(div(T.AD[d],T.MD[d]))}</td>`);
   }
   Object.entries(GR).map(([k,q])=>({k,q,n:q.P.size})).filter(x=>x.n||x.q.MR||x.q.af).sort((x,y)=>y.n-x.n||y.q.MR-x.q.MR||x.k.localeCompare(y.k)).forEach(({k,q})=>{
-    body+=`<tr class="grp"><td>${k}</td>${L("Grupo")}${L("")}${diaLd(q,1)}${resumen(q)}</tr>`;
+    body+=`<tr class="grp"><td>${k}</td>${LC("")}${diaLd(q,1)}${resumen(q)}</tr>`;
     lista.filter(x=>x.grupo===k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k)).forEach(x=>
-      body+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}</td>${L(x.grupo)}${L([...x.calls].sort().join(", "))}${dcols.map(d=>`<td>${n0(x.D[d]?x.D[d].size:0)}</td>`).join("")}<td><b>${n0(x.n)}</b></td>${metaInt(x)}${vacio(8)}<td>${pct(div(x.n,tot))}</td></tr>`);
+      body+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}</td>${LC([...x.calls].sort().join(", "))}${dcols.map(d=>`<td>${n0(x.D[d]?x.D[d].size:0)}</td>`).join("")}<td><b>${n0(x.n)}</b></td>${metaInt(x)}${vacio(8)}<td>${pct(div(x.n,tot))}</td></tr>`);
   });
   $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
   chartRint(GR,T,dias.filter(d=>d<=DATA.corte));
