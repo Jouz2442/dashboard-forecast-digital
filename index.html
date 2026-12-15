@@ -154,6 +154,9 @@ html,body{overflow-x:hidden}main{box-sizing:border-box;width:100%}.card,.filters
 <section class="card">
 <div class="cardhead"><div><h2>Recibido x integración: leads, afiliaciones y conversión vs meta</h2><div class="muted" id="rintSub"></div></div>
 <label>Columnas<div class="seg" id="rCols"><button data-c="tot" class="on">Solo total</button><button data-c="dia">Por día</button></div></label></div>
+<div class="cardhead" style="margin-top:6px"><div><h3 style="margin:0">Leads por integración por día</h3><div class="muted">Barras apiladas por grupo de integración · línea = meta diaria (forecast). Haz clic en la leyenda para ocultar o mostrar un grupo.</div></div>
+<label>Métrica<div class="seg" id="rgMet"><button data-m="ld" class="on">Leads</button><button data-m="af">Afiliaciones</button></div></label></div>
+<div id="rintChart" style="position:relative"></div><div id="rintLeg" class="legend" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 16px;font-size:12px"></div>
 <div class="wrap"><table id="tblRint"></table></div>
 </section>
 </div>
@@ -490,7 +493,40 @@ function renderRint(){
       body+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}</td>${L(x.grupo)}${L([...x.calls].sort().join(", "))}${dcols.map(d=>`<td>${n0(x.D[d]?x.D[d].size:0)}</td>`).join("")}<td><b>${n0(x.n)}</b></td>${metaInt(x)}${vacio(8)}<td>${pct(div(x.n,tot))}</td></tr>`);
   });
   $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
+  chartRint(GR,T,dias.filter(d=>d<=DATA.corte));
 }
+// ---- gráfico de barras apiladas: integración (grupo) por día
+let rgMet="ld"; const rgOff=new Set();
+const RG_COL=["#0a5f99","#01a2c2","#e8833a","#6a4c93","#2a9d8f","#c9184a","#8d99ae","#f4a261","#3a86ff","#588157","#b5838d","#495057"];
+function chartRint(GR,T,ds){
+  const el=$("rintChart"); if(!ds.length){el.innerHTML='<div class="muted">Sin días con datos en el rango.</div>';$("rintLeg").innerHTML="";return}
+  const val=(q,d)=>rgMet==="ld"?(q.D[d]?q.D[d].size:0):((q.VD[d]||{af:0}).af);
+  const meta=d=>rgMet==="ld"?(T.MD[d]||0):(T.AD[d]||0);
+  const gs=Object.entries(GR).map(([k,q])=>({k,q,tot:ds.reduce((s,d)=>s+val(q,d),0)})).filter(g=>g.tot>0).sort((x,y)=>y.tot-x.tot);
+  gs.forEach((g,i)=>g.col=RG_COL[i%RG_COL.length]);
+  const vis=gs.filter(g=>!rgOff.has(g.k));
+  const W=Math.max(el.clientWidth||900,320), H=320, m={l:46,r:12,t:14,b:34}, iw=W-m.l-m.r, ih=H-m.t-m.b, bw=iw/ds.length;
+  const stack=d=>vis.reduce((s,g)=>s+val(g.q,d),0);
+  const mx=Math.max(...ds.map(d=>Math.max(stack(d),meta(d))),1)*1.08, y=v=>m.t+ih-v/mx*ih;
+  const ticks=5, step=Math.pow(10,Math.floor(Math.log10(mx/ticks))), st=[1,2,5,10].map(k=>k*step).find(k=>mx/k<=ticks)||step*10;
+  let s=`<svg width="${W}" height="${H}" style="display:block">`;
+  for(let v=0; v<=mx; v+=st) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${n0(v)}</text>`;
+  ds.forEach((d,i)=>{let acc=0; const x=m.l+i*bw+bw*0.15, w=bw*0.7;
+    const tip=`${dm(d)}: `+vis.map(g=>`${g.k} ${n0(val(g.q,d))}`).join(" · ")+` · Total ${n0(stack(d))} · Meta ${n0(meta(d))}`;
+    vis.forEach(g=>{const v=val(g.q,d); if(!v) return; s+=`<rect x="${x}" y="${y(acc+v)}" width="${w}" height="${Math.max(0,y(acc)-y(acc+v))}" fill="${g.col}"><title>${tip}</title></rect>`; acc+=v});
+    if(ds.length<=31) s+=`<text x="${x+w/2}" y="${y(acc)-4}" text-anchor="middle" font-size="10" fill="var(--ink)">${acc?n0(acc):""}</text>`;
+    if(ds.length<=31||i%Math.ceil(ds.length/31)===0) s+=`<text x="${x+w/2}" y="${H-m.b+14}" text-anchor="middle" font-size="10" fill="var(--ink2)">${+d.slice(8,10)}</text>`;
+  });
+  const pts=ds.map((d,i)=>`${m.l+i*bw+bw/2},${y(meta(d))}`).join(" ");
+  if(ds.some(d=>meta(d)>0)) s+=`<polyline points="${pts}" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=`<text x="${m.l}" y="${H-4}" font-size="10" fill="var(--ink2)">Día del mes (${dm(ds[0])} a ${dm(ds[ds.length-1])})</text></svg>`;
+  el.innerHTML=s;
+  $("rintLeg").innerHTML=gs.map(g=>`<span data-k="${g.k}" style="cursor:pointer;opacity:${rgOff.has(g.k)?.35:1}"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${g.col};vertical-align:-1px;margin-right:4px"></i>${g.k} (${n0(g.tot)})</span>`).join("")
+    + `<span><i style="display:inline-block;width:16px;border-top:2px dashed var(--bad);vertical-align:3px;margin-right:4px"></i>Meta ${rgMet==="ld"?"leads":"afiliaciones"}</span>`;
+  $("rintLeg").querySelectorAll("span[data-k]").forEach(sp=>sp.addEventListener("click",()=>{const k=sp.dataset.k; rgOff.has(k)?rgOff.delete(k):rgOff.add(k); renderRint()}));
+}
+$("rgMet").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  rgMet=b.dataset.m; $("rgMet").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderRint()}));
 $("rCols").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
   rCols=b.dataset.c; $("rCols").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderRint()}));
 // ---- detalle día x integración (selección múltiple)
