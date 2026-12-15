@@ -400,15 +400,17 @@ function renderRint(){
   const conDatos=lista.filter(x=>x.n>0).length;
   $("rintSub").textContent=`${dm(a)} a ${dm(b)} · ${filtroTxt()} · ${lista.length} integraciones (${conDatos} con leads en el rango). Recuento distinto por persona, sin remarketing. Meta = forecast de leads al ${dm(hc)} (del rango completo: ${n0(MR)}); el forecast viene por grupo, no por integración.`;
   const dcols = rCols==="dia" ? dias.filter(d=>d<=DATA.corte) : [];
-  const head=`<thead><tr><th>Integración</th><th style="text-align:left">Grupo</th><th style="text-align:left">Call</th>${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}<th>Total</th><th>Meta al ${dm(hc)}</th><th>% Cumpl</th><th>Meta del rango</th><th>% del total</th></tr></thead>`;
+  const head=`<thead><tr><th>Integración</th><th style="text-align:left">Grupo</th><th style="text-align:left">Call</th>${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}<th>Total</th><th>Meta al ${dm(hc)}</th><th>% Cumpl</th><th>Dif vs meta</th><th>Meta del rango</th><th>% del total</th></tr></thead>`;
   const L=s=>`<td style="text-align:left">${s}</td>`;
   const fila=(lab,grupo,calls,D,nn,meta,metaR,cls="",MDd=null)=>`<tr class="${cls}"><td>${lab}</td>${L(grupo)}${L(calls)}${dcols.map(d=>{const v=D[d]?D[d].size:0;
       return MDd? `<td class="${clsP(div(v,MDd[d]))}" title="Meta ${n0(MDd[d]||0)} · ${pct(div(v,MDd[d]))}">${n0(v)}</td>` : `<td>${n0(v)}</td>`}).join("")}
-    <td><b>${n0(nn)}</b></td><td>${meta===null?"":n0(meta)}</td><td class="${meta===null?"":clsP(div(nn,meta))}">${meta===null?"":pct(div(nn,meta))}</td><td>${metaR===null?"":n0(metaR)}</td><td>${pct(div(nn,tot))}</td></tr>`;
-  const filaMeta=(lab,MDd,m,mr,cls)=>`<tr class="${cls}"><td>${lab}</td>${L("")}${L("")}${dcols.map(d=>`<td>${n0(MDd[d]||0)}</td>`).join("")}<td>${n0(m)}</td><td></td><td></td><td>${n0(mr)}</td><td></td></tr>`;
-  const filaCumpl=(D,MDd,nn,m)=>`<tr class="meta"><td>% Cumplimiento</td>${L("")}${L("")}${dcols.map(d=>{const v=div(D[d]?D[d].size:0,MDd[d]);return `<td class="${clsP(v)}">${pct(v)}</td>`}).join("")}<td class="${clsP(div(nn,m))}">${pct(div(nn,m))}</td><td></td><td></td><td></td><td></td></tr>`;
+    <td><b>${n0(nn)}</b></td><td>${meta===null?"":n0(meta)}</td><td class="${meta===null?"":clsP(div(nn,meta))}">${meta===null?"":pct(div(nn,meta))}</td><td class="${meta===null?"":(nn-meta>=0?"p-good":"p-bad")}">${meta===null?"":difN(nn-meta)}</td><td>${metaR===null?"":n0(metaR)}</td><td>${pct(div(nn,tot))}</td></tr>`;
+  const filaMeta=(lab,MDd,m,mr,cls)=>`<tr class="${cls}"><td>${lab}</td>${L("")}${L("")}${dcols.map(d=>`<td>${n0(MDd[d]||0)}</td>`).join("")}<td>${n0(m)}</td><td></td><td></td><td></td><td>${n0(mr)}</td><td></td></tr>`;
+  const difN=v=>(v>0?"+":"")+n0(v);
+  const filaDif=(D,MDd,nn,m)=>`<tr class="meta"><td>Diferencia (real − meta)</td>${L("")}${L("")}${dcols.map(d=>{const v=(D[d]?D[d].size:0)-(MDd[d]||0);return `<td class="${v>=0?"p-good":"p-bad"}">${difN(v)}</td>`}).join("")}<td class="${nn-m>=0?"p-good":"p-bad"}">${difN(nn-m)}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  const filaCumpl=(D,MDd,nn,m)=>`<tr class="meta"><td>% Cumplimiento</td>${L("")}${L("")}${dcols.map(d=>{const v=div(D[d]?D[d].size:0,MDd[d]);return `<td class="${clsP(v)}">${pct(v)}</td>`}).join("")}<td class="${clsP(div(nn,m))}">${pct(div(nn,m))}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
   const grupos=Object.entries(GR).map(([k,q])=>({k,...q,n:q.P.size})).filter(q=>q.n||q.MT).sort((x,y)=>y.n-x.n||y.MT-x.MT||x.k.localeCompare(y.k));
-  let body=fila("Total","","",TD,tot,MT,MR,"tot",dcols.length?MD:null) + filaMeta("Meta (forecast)",MD,MT,MR,"meta") + filaCumpl(TD,MD,tot,MT);
+  let body=fila("Total","","",TD,tot,MT,MR,"tot",dcols.length?MD:null) + filaMeta("Meta (forecast)",MD,MT,MR,"meta") + filaCumpl(TD,MD,tot,MT) + filaDif(TD,MD,tot,MT);
   grupos.forEach(q=>{
     body+=fila(q.k,"Grupo","",q.D,q.n,q.M,q.MT,"grp",dcols.length?q.MD:null);
     lista.filter(x=>x.grupo===q.k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k))
