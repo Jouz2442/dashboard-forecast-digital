@@ -416,9 +416,10 @@ function renderRint(){
   const filaX=(lab,fn)=>`<tr class="meta"><td>${lab}</td>${L("")}${L("")}${dcols.map(d=>fn(d)).join("")}${vacio(cols.length)}</tr>`;
   const V=(o,d)=>o.VD[d]||{ct:0,af:0};
   let body=`<tr class="tot"><td>Total</td>${L("")}${L("")}${diaLd(T,1)}${resumen(T)}</tr>`;
+  let pie="";
   if(dcols.length){
     const ldD=d=>T.D[d]?T.D[d].size:0;
-    body+=filaX("Meta leads",d=>`<td>${n0(T.MD[d]||0)}</td>`)
+    pie=`<tr class="tot"><td>Total (resumen vs meta)</td>${L("")}${L("")}${diaLd(T,1)}${resumen(T)}</tr>` + filaX("Meta leads",d=>`<td>${n0(T.MD[d]||0)}</td>`)
       + filaX("% Cumpl leads",d=>{const v=div(ldD(d),T.MD[d]);return `<td class="${clsP(v)}">${pct(v)}</td>`})
       + filaX("Dif leads",d=>{const v=ldD(d)-(T.MD[d]||0);return `<td class="${cd(v)}">${difN(v)}</td>`})
       + filaX("Afiliaciones",d=>`<td>${n0(V(T,d).af)}</td>`)
@@ -433,7 +434,7 @@ function renderRint(){
     lista.filter(x=>x.grupo===k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k)).forEach(x=>
       body+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}</td>${L(x.grupo)}${L([...x.calls].sort().join(", "))}${dcols.map(d=>`<td>${n0(x.D[d]?x.D[d].size:0)}</td>`).join("")}<td><b>${n0(x.n)}</b></td>${vacio(11)}<td>${pct(div(x.n,tot))}</td></tr>`);
   });
-  $("tblRint").innerHTML = head + "<tbody>" + body + "</tbody>";
+  $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
 }
 $("rCols").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
   rCols=b.dataset.c; $("rCols").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderRint()}));
