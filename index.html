@@ -265,7 +265,11 @@ const dm = iso => `${+iso.slice(8,10)}-${MES[+iso.slice(5,7)-1].toLowerCase()}`;
 function shiftMes(iso,k){const y=+iso.slice(0,4), m=+iso.slice(5,7)-1-k, d=+iso.slice(8,10);
   const t=new Date(Date.UTC(y,m,1)), ult=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();
   t.setUTCDate(Math.min(d,ult)); return ISO(t)}
-function rangoDeMes(){const m=$("fMes").value; $("fDesde").value=m+"-01"; $("fHasta").value=finMes(m)}
+// por defecto: del 1 del mes al día de corte (hoy); si el mes ya cerró, hasta fin de mes. Para otro rango, usar Desde/Hasta.
+function rangoDeMes(){const m=$("fMes").value, f=finMes(m); $("fDesde").value=m+"-01"; $("fHasta").value=(DATA.corte>=m+"-01"&&DATA.corte<f)?DATA.corte:f}
+// forecast del mes completo seleccionado (para "Forecast total del mes" aunque el rango llegue solo a hoy)
+function mesTot(){const m=$("fMes").value, c=$("fCall").value, n=$("fNeg").value, o={fl:0,fa:0};
+  DATA.F.forEach(r=>{if(r[0].slice(0,7)===m&&(c==="Total"||r[2]===c)&&(n==="Total"||r[1]===n)){o.fl+=r[4];o.fa+=r[5]}}); return o}
 rangoDeMes();
 const rango = () => {let a=$("fDesde").value||$("fMes").value+"-01", b=$("fHasta").value||finMes($("fMes").value); return a<=b?[a,b]:[b,a]};
 
@@ -357,12 +361,14 @@ function render(){
   const rows = calcular();
   const sum = rows.reduce((a,r)=>{["flMes","faMes","fl","fa","flc","fac","ld","ct","af"].forEach(k=>a[k]+=r[k]);return a},{flMes:0,faMes:0,fl:0,fa:0,flc:0,fac:0,ld:0,ct:0,af:0});
   sum.ld = rows.ldDist;  // recuento distinto en todo el rango, no suma de filas
-  const [cy,cm,cd] = DATA.corte.split("-").map(Number);
-  const [ra,rb]=rango(), parcial = rb>DATA.corte && ra<=DATA.corte;
+  const [ra,rb]=rango(), MT=mesTot(), mSel=$("fMes").value, mesUnico=ra.slice(0,7)===mSel&&rb.slice(0,7)===mSel;
+  const parcial = ra<=DATA.corte && (rb>DATA.corte || (mesUnico && rb<finMes(mSel)));
+  const hc0 = rb<DATA.corte?rb:DATA.corte, [cy,cm,cd] = hc0.split("-").map(Number);
+  if(mesUnico){sum.flMes=MT.fl; sum.faMes=MT.fa}
   const tot = {label: parcial ? `Total al ${cd}-${MES[cm-1].toLowerCase()}` : "Total", fl:sum.flc, fa:sum.fac, ld:sum.ld, ct:sum.ct, af:sum.af};
   $("colKey").textContent = {dia:"Fecha",semana:"Semana",mes:"Mes",integ:"Integración"}[vista];
   const tr = (r,cls="") => {const m=metricas(r);return `<tr class="${cls}"><td>${r.label}</td><td>${n0(r.fl)}</td><td>${pct(m.fcr)}</td><td>${n0(r.ld)}</td><td class="${clsP(m.cumpl)}">${pct(m.cumpl)}</td><td class="${clsP(m.cumplCr)}">${pct(m.cumplCr)}</td><td>${n0(r.ct)}</td><td>${n0(r.af)}</td><td>${pct(m.cr)}</td><td>${dec(m.dens)}</td></tr>`};
-  const [ra0,rb0]=rango(), labTT = (ra0.slice(8)==="01" && rb0===finMes(ra0.slice(0,7)) && ra0.slice(0,7)===rb0.slice(0,7)) ? "Total "+mesLab(ra0.slice(0,7)).toLowerCase() : "Total del rango";
+  const [ra0,rb0]=rango(), labTT = mesUnico ? "Total "+mesLab(mSel).toLowerCase() : "Total del rango";
   const totTot = {label:labTT, fl:sum.flMes, fa:sum.faMes, ld:sum.ld, ct:sum.ct, af:sum.af};
   document.querySelector("#tbl tbody").innerHTML = tr(tot,"tot") + (parcial?tr(totTot,"tot"):"") + rows.map(r=>tr(r)).join("");
   const mt = metricas(tot);
@@ -388,12 +394,13 @@ function renderBench(){
   const okN=r=>(n==="Total"||r[1]===n)&&r[0]>=a&&r[0]<=b;
   const C={}, T={k:"Total",P:new Set(),fl:0,fa:0,flR:0,faR:0,ct:0,af:0}, cc=k=>(C[k]=C[k]||{k,P:new Set(),fl:0,fa:0,flR:0,faR:0,ct:0,af:0});
   DATA.L.forEach(r=>{if(okN(r)){cc(r[2]).P.add(r[4]);T.P.add(r[4])}});
-  DATA.F.forEach(r=>{if(!okN(r))return;[cc(r[2]),T].forEach(o=>{o.flR+=r[4];o.faR+=r[5];if(r[0]<=hc){o.fl+=r[4];o.fa+=r[5]}})});
+  const mSel=$("fMes").value, mesUnico=a.slice(0,7)===mSel&&b.slice(0,7)===mSel, okR=r=>(n==="Total"||r[1]===n)&&(mesUnico?r[0].slice(0,7)===mSel:(r[0]>=a&&r[0]<=b));
+  DATA.F.forEach(r=>{if(okR(r))[cc(r[2]),T].forEach(o=>{o.flR+=r[4];o.faR+=r[5]}); if(okN(r)&&r[0]<=hc)[cc(r[2]),T].forEach(o=>{o.fl+=r[4];o.fa+=r[5]})});
   DATA.V.forEach(r=>{if(okN(r))[cc(r[2]),T].forEach(o=>{o.ct+=r[4];o.af+=r[5]})});
   const m=o=>{const ld=o.P.size, cr=div(base==="Afiliaciones"?o.af:o.ct,ld), fcr=div(o.fa,o.fl);
     return {...o,ld,cl:div(ld,o.fl),ca:div(o.af,o.fa),cr,fcr,ccr:cr&&fcr?cr/fcr:null,dens:div(o.af,o.ct),proy:div(o.af,o.fa)!==null?div(o.af,o.fa)*o.faR:null}};
   const rows=Object.values(C).map(m).filter(r=>r.ld||r.fl||r.ct).sort((x,y)=>(y.af-x.af)||(y.ld-x.ld)), t=m(T);
-  $("benchSub").textContent=`${dm(a)} a ${dm(b)} · ${n==="Total"?"todos los negocios":n} · metas al ${dm(hc)} · %CR real = ${base.toLowerCase()} ÷ leads. El filtro de call no aplica aquí: se comparan todos. Proyección afil. = % cumpl afiliaciones × meta del rango.`;
+  $("benchSub").textContent=`${dm(a)} a ${dm(b)} · ${n==="Total"?"todos los negocios":n} · metas al ${dm(hc)} · %CR real = ${base.toLowerCase()} ÷ leads. El filtro de call no aplica aquí: se comparan todos. Proyección afil. = % cumpl afiliaciones × meta ${mesUnico?"del mes":"del rango"}.`;
   const difN=v=>(v>0?"+":"")+n0(v), cd=v=>v>=0?"p-good":"p-bad";
   const best=(f,hi=true)=>{let k=null,bv=null;rows.forEach(r=>{const v=f(r);if(v!==null&&isFinite(v)&&(bv===null||(hi?v>bv:v<bv))){bv=v;k=r.k}});return k};
   const star=(r,f)=>r.k!=="Total"&&best(f)===r.k?" ★":"";
@@ -401,7 +408,7 @@ function renderBench(){
     +`<td>${n0(r.ct)}</td><td><b>${n0(r.af)}</b></td><td>${n0(r.fa)}</td><td class="${clsP(r.ca)}">${pct(r.ca)}${star(r,x=>x.ca)}</td><td class="${cd(r.af-r.fa)}">${difN(r.af-r.fa)}</td>`
     +`<td><b>${pct(r.cr)}</b>${star(r,x=>x.cr)}</td><td>${pct(r.fcr)}</td><td class="${clsP(r.ccr)}">${pct(r.ccr)}</td><td>${dec(r.dens)}${star(r,x=>x.dens)}</td>`
     +`<td>${pct(div(r.ld,t.ld))}</td><td>${pct(div(r.af,t.af))}</td><td>${r.proy===null?"–":n0(r.proy)}</td><td>${n0(r.faR)}</td></tr>`;
-  $("tblBench").innerHTML=`<thead><tr><th>Call</th><th>Leads</th><th>Meta leads</th><th>% Cumpl</th><th>Dif</th><th>Contratantes</th><th>Afiliaciones</th><th>Meta afil.</th><th>% Cumpl afil.</th><th>Dif afil.</th><th>%CR real</th><th>Meta %CR</th><th>% Cumpl CR</th><th>Densidad</th><th>% de leads</th><th>% de afil.</th><th>Proyección afil.</th><th>Meta afil. rango</th></tr></thead><tbody>`
+  $("tblBench").innerHTML=`<thead><tr><th>Call</th><th>Leads</th><th>Meta leads</th><th>% Cumpl</th><th>Dif</th><th>Contratantes</th><th>Afiliaciones</th><th>Meta afil.</th><th>% Cumpl afil.</th><th>Dif afil.</th><th>%CR real</th><th>Meta %CR</th><th>% Cumpl CR</th><th>Densidad</th><th>% de leads</th><th>% de afil.</th><th>Proyección afil.</th><th>Meta afil. ${mesUnico?"mes":"rango"}</th></tr></thead><tbody>`
     + tr(t,"tot") + rows.map(r=>tr(r)).join("") + "</tbody>";
   const ind=[["% Cumpl leads",r=>r.cl,pct,r=>r.cl],["% Cumpl afiliaciones",r=>r.ca,pct,r=>r.ca],["%CR real",r=>r.cr,pct,r=>r.ccr],["Densidad",r=>r.dens,dec,null],["Afiliaciones",r=>r.af,n0,r=>r.ca],["Leads",r=>r.ld,n0,r=>r.cl]];
   $("benchBars").innerHTML=ind.map(([lab,f,fmt,col])=>{const vs=rows.filter(r=>f(r)!==null&&isFinite(f(r))).sort((x,y)=>f(y)-f(x)), mx=Math.max(...vs.map(f),0)||1;
@@ -589,14 +596,14 @@ function renderMeta(rows,sum,tot,parcial,cd,cm){
     if(acum){am+=r.fa; if(conDatos) aa+=r.af}
     const ca=acum?div(aa,am):c, sinV=!hayV;
     return `<tr class="${cls}"><td>${r.label}</td><td>${n0(r.fa)}</td><td>${sinV?"–":n0(r.af)}</td><td class="${sinV?"":clsP(c)}">${sinV?"–":pct(c)}</td><td class="${d>=0?"up":"down"}">${sinV||!r.fa?"–":(d>=0?"+":"")+nf0.format(d)}</td><td>${acum?n0(am):"–"}</td><td>${acum&&conDatos&&!sinV?n0(aa):"–"}</td><td class="${acum&&conDatos&&!sinV?clsP(ca):""}">${acum&&conDatos&&!sinV?pct(ca):"–"}</td><td>${sinV?"–":n0(r.ct)}</td><td>${sinV?"–":dec(div(r.af,r.ct))}</td></tr>`};
-  const [ra0,rb0]=rango(), labTT = (ra0.slice(8)==="01" && rb0===finMes(ra0.slice(0,7)) && ra0.slice(0,7)===rb0.slice(0,7)) ? "Total "+mesLab(ra0.slice(0,7)).toLowerCase() : "Total del rango";
+  const [ra0,rb0]=rango(), mSel=$("fMes").value, mesUnico=ra0.slice(0,7)===mSel&&rb0.slice(0,7)===mSel, labTT = mesUnico ? "Total "+mesLab(mSel).toLowerCase() : "Total del rango";
   const totRow=tr(tot,"tot",false) + (parcial?tr({label:labTT, fa:sum.faMes, af:tot.af, ct:tot.ct},"tot",false):""), acum = vista!=="integ";
   $("tblMeta").querySelector("tbody").innerHTML = totRow + rows.map(r=>tr(r,"",acum)).join("");
   const [ra,rb]=rango(), corteR = DATA.corte<rb?DATA.corte:rb;
-  const rest = Math.max(0, Math.round((D(rb)-D(corteR))/864e5)), falta=Math.max(0,sum.faMes-tot.af);
+  const finR = mesUnico?finMes(mSel):rb, rest = Math.max(0, Math.round((D(finR)-D(corteR))/864e5)), falta=Math.max(0,sum.faMes-tot.af);
   const tile=(k,v,d="")=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   const al = parcial?" al "+cd+"-"+MES[cm-1].toLowerCase():"";
-  $("tilesMeta").innerHTML = tile("Meta afiliaciones del rango",n0(sum.faMes),`${dm(ra)} a ${dm(rb)}`)
+  $("tilesMeta").innerHTML = tile(mesUnico?"Meta afiliaciones "+mesLab(mSel).toLowerCase():"Meta afiliaciones del rango",n0(sum.faMes),`${dm(ra)} a ${dm(finR)}`)
     + tile("Meta"+al,n0(tot.fa),"lo que deberías llevar")
     + tile("Afiliaciones"+al,hayV?n0(tot.af):"–",hayV?"Cumplimiento "+pct(div(tot.af,tot.fa)):"Aún no hay ventas cargadas en este rango")
     + tile("Te faltan",hayV?n0(falta):"–",hayV?(rest>0?`${n0(falta/rest)} por día en los ${rest} días que quedan`:"para la meta del rango"):"")
