@@ -158,6 +158,8 @@ html,body{overflow-x:hidden}main{box-sizing:border-box;width:100%}.card,.filters
 <label>Métrica<div class="seg" id="rgMet"><button data-m="ld" class="on">Leads</button><button data-m="af">Afiliaciones</button></div></label></div>
 <div id="rintChart" style="position:relative"></div><div id="rintLeg" class="legend" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 16px;font-size:12px"></div>
 <div class="wrap"><table id="tblRint"></table></div>
+<div class="cardhead" style="margin-top:18px"><div><h3 style="margin:0">Balance de diferencias diarias vs meta</h3><div class="muted" id="balSub"></div></div></div>
+<div class="wrap"><table id="tblBal" style="max-width:760px"></table></div>
 </section>
 </div>
 
@@ -494,6 +496,15 @@ function renderRint(){
   });
   $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
   chartRint(GR,T,dias.filter(d=>d<=DATA.corte));
+  // balance: suma de días por encima (positivos) y por debajo (negativos) de la meta diaria, y la diferencia neta
+  const bd=dias.filter(d=>d<=DATA.corte), bal=f=>{const o={pos:0,neg:0,dp:0,dn:0}; bd.forEach(d=>{const v=f(d); if(v>0){o.pos+=v;o.dp++} else if(v<0){o.neg+=v;o.dn++}}); return o};
+  const bl=bal(d=>(T.D[d]?T.D[d].size:0)-(T.MD[d]||0)), ba=bal(d=>((T.VD[d]||{af:0}).af)-(T.AD[d]||0));
+  $("balSub").textContent=`${bd.length?dm(bd[0])+" a "+dm(bd[bd.length-1]):"Sin días"} · ${filtroTxt()} · cada día se compara contra su meta diaria; se suman por separado los días arriba y abajo de la meta.`;
+  const sg=v=>(v>0?"+":"")+n0(v), cel=(v,extra="")=>`<td class="${v>0?"p-good":v<0?"p-bad":""}"><b>${sg(v)}</b>${extra}</td>`;
+  $("tblBal").innerHTML=`<thead><tr><th></th><th>Leads</th><th>Afiliaciones</th></tr></thead><tbody>`
+    +`<tr><td>Suma de positivos (días sobre la meta)</td>${cel(bl.pos,` <span class="muted">(${bl.dp} días)</span>`)}${cel(ba.pos,` <span class="muted">(${ba.dp} días)</span>`)}</tr>`
+    +`<tr><td>Suma de negativos (días bajo la meta)</td>${cel(bl.neg,` <span class="muted">(${bl.dn} días)</span>`)}${cel(ba.neg,` <span class="muted">(${ba.dn} días)</span>`)}</tr>`
+    +`<tr class="tot"><td>Diferencia neta</td>${cel(bl.pos+bl.neg)}${cel(ba.pos+ba.neg)}</tr></tbody>`;
 }
 // ---- gráfico de barras apiladas: integración (grupo) por día
 let rgMet="ld"; const rgOff=new Set();
