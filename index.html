@@ -47,6 +47,7 @@ th{background:#0a5f99;color:#fff;padding:9px 10px;text-align:right;white-space:n
 th:first-child,td:first-child{text-align:left}
 td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
 tr:hover td{background:rgba(127,127,127,.07)}
+tr.grp td{font-weight:bold;background:#f2f8fb}tr.meta td{color:var(--ink2);font-style:italic}
 tr.tot td{font-weight:bold;border-bottom:2px solid var(--axis)}tr.tot td[class=""]{background:rgba(127,127,127,.08)}
 .p-good{background:var(--goodbg)}.p-warn{background:var(--warnbg)}.p-bad{background:var(--badbg)}
 .muted{color:var(--ink2);font-size:12px;line-height:1.6}
@@ -379,24 +380,41 @@ $("agQ").addEventListener("input",renderAg);
 // ---- recibido por integración de origen (todas, sin agrupar)
 let rCols="tot";
 function renderRint(){
-  const [a,b]=rango(), c=$("fCall").value, n=$("fNeg").value;
+  const [a,b]=rango(), c=$("fCall").value, n=$("fNeg").value, hc=DATA.corte<b?DATA.corte:b;
   const okF=r=>(c==="Total"||r[2]===c)&&(n==="Total"||r[1]===n);
   const dias=[]; for(let d=a; d<=b && dias.length<400; d=addD(d,1)) dias.push(d);
-  const G={}, T={}, TD={};
+  const G={}, T={}, TD={}, GR={};
+  const grp=k=>(GR[k]=GR[k]||{P:new Set(),D:{},M:0,MD:{},MT:0});
   DATA.R.forEach(r=>{ if(!okF(r)) return;
     const k=r[3], g=(G[k]=G[k]||{grupo:r[4],P:new Set(),D:{},calls:new Set()});
     if(r[0]<a||r[0]>b) return;
-    g.calls.add(r[2]);
-    r[5].forEach(p=>{g.P.add(p);(g.D[r[0]]=g.D[r[0]]||new Set()).add(p);T[p]=1;(TD[r[0]]=TD[r[0]]||new Set()).add(p)});
+    g.calls.add(r[2]); const q=grp(r[4]);
+    r[5].forEach(p=>{g.P.add(p);(g.D[r[0]]=g.D[r[0]]||new Set()).add(p);T[p]=1;(TD[r[0]]=TD[r[0]]||new Set()).add(p);
+      q.P.add(p);(q.D[r[0]]=q.D[r[0]]||new Set()).add(p)});
   });
-  const tot=Object.keys(T).length, lista=Object.entries(G).map(([k,g])=>({k,...g,n:g.P.size})).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k));
+  // meta (forecast de leads) por grupo: al corte, por día y del rango completo
+  let MT=0, MR=0; const MD={};
+  DATA.F.forEach(r=>{ if(!okF(r)||r[0]<a||r[0]>b) return; const q=grp(r[3]); q.MT+=r[4]; MR+=r[4];
+    if(r[0]<=hc){q.M+=r[4]; MT+=r[4]} q.MD[r[0]]=(q.MD[r[0]]||0)+r[4]; MD[r[0]]=(MD[r[0]]||0)+r[4]});
+  const tot=Object.keys(T).length, lista=Object.entries(G).map(([k,g])=>({k,...g,n:g.P.size}));
   const conDatos=lista.filter(x=>x.n>0).length;
-  $("rintSub").textContent=`${dm(a)} a ${dm(b)} · ${filtroTxt()} · ${lista.length} integraciones (${conDatos} con leads en el rango). Recuento distinto por persona, sin remarketing.`;
+  $("rintSub").textContent=`${dm(a)} a ${dm(b)} · ${filtroTxt()} · ${lista.length} integraciones (${conDatos} con leads en el rango). Recuento distinto por persona, sin remarketing. Meta = forecast de leads al ${dm(hc)} (del rango completo: ${n0(MR)}); el forecast viene por grupo, no por integración.`;
   const dcols = rCols==="dia" ? dias.filter(d=>d<=DATA.corte) : [];
-  const head=`<thead><tr><th>Integración</th><th style="text-align:left">Grupo</th><th style="text-align:left">Call</th>${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}<th>Total</th><th>% del total</th></tr></thead>`;
-  const fila=(lab,grupo,calls,D,nn,cls="")=>`<tr class="${cls}"><td>${lab}</td><td style="text-align:left">${grupo}</td><td style="text-align:left">${calls}</td>${dcols.map(d=>`<td>${n0(D[d]?D[d].size:0)}</td>`).join("")}<td><b>${n0(nn)}</b></td><td>${pct(div(nn,tot))}</td></tr>`;
-  $("tblRint").innerHTML = head + "<tbody>" + fila("Total","","",TD,tot,"tot")
-    + lista.map(x=>fila(x.k,x.grupo,[...x.calls].sort().join(", "),x.D,x.n)).join("") + "</tbody>";
+  const head=`<thead><tr><th>Integración</th><th style="text-align:left">Grupo</th><th style="text-align:left">Call</th>${dcols.map(d=>`<th>${dm(d)}</th>`).join("")}<th>Total</th><th>Meta al ${dm(hc)}</th><th>% Cumpl</th><th>Meta del rango</th><th>% del total</th></tr></thead>`;
+  const L=s=>`<td style="text-align:left">${s}</td>`;
+  const fila=(lab,grupo,calls,D,nn,meta,metaR,cls="",MDd=null)=>`<tr class="${cls}"><td>${lab}</td>${L(grupo)}${L(calls)}${dcols.map(d=>{const v=D[d]?D[d].size:0;
+      return MDd? `<td class="${clsP(div(v,MDd[d]))}" title="Meta ${n0(MDd[d]||0)} · ${pct(div(v,MDd[d]))}">${n0(v)}</td>` : `<td>${n0(v)}</td>`}).join("")}
+    <td><b>${n0(nn)}</b></td><td>${meta===null?"":n0(meta)}</td><td class="${meta===null?"":clsP(div(nn,meta))}">${meta===null?"":pct(div(nn,meta))}</td><td>${metaR===null?"":n0(metaR)}</td><td>${pct(div(nn,tot))}</td></tr>`;
+  const filaMeta=(lab,MDd,m,mr,cls)=>`<tr class="${cls}"><td>${lab}</td>${L("")}${L("")}${dcols.map(d=>`<td>${n0(MDd[d]||0)}</td>`).join("")}<td>${n0(m)}</td><td></td><td></td><td>${n0(mr)}</td><td></td></tr>`;
+  const filaCumpl=(D,MDd,nn,m)=>`<tr class="meta"><td>% Cumplimiento</td>${L("")}${L("")}${dcols.map(d=>{const v=div(D[d]?D[d].size:0,MDd[d]);return `<td class="${clsP(v)}">${pct(v)}</td>`}).join("")}<td class="${clsP(div(nn,m))}">${pct(div(nn,m))}</td><td></td><td></td><td></td><td></td></tr>`;
+  const grupos=Object.entries(GR).map(([k,q])=>({k,...q,n:q.P.size})).filter(q=>q.n||q.MT).sort((x,y)=>y.n-x.n||y.MT-x.MT||x.k.localeCompare(y.k));
+  let body=fila("Total","","",TD,tot,MT,MR,"tot",dcols.length?MD:null) + filaMeta("Meta (forecast)",MD,MT,MR,"meta") + filaCumpl(TD,MD,tot,MT);
+  grupos.forEach(q=>{
+    body+=fila(q.k,"Grupo","",q.D,q.n,q.M,q.MT,"grp",dcols.length?q.MD:null);
+    lista.filter(x=>x.grupo===q.k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k))
+      .forEach(x=>body+=fila("&nbsp;&nbsp;&nbsp;"+x.k,x.grupo,[...x.calls].sort().join(", "),x.D,x.n,null,null));
+  });
+  $("tblRint").innerHTML = head + "<tbody>" + body + "</tbody>";
 }
 $("rCols").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
   rCols=b.dataset.c; $("rCols").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderRint()}));
