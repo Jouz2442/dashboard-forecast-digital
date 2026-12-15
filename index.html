@@ -512,9 +512,9 @@ function renderRint(){
   // balance: solo días bajo la meta (suma de negativos), por grupo y por integración, con el detalle de días
   const bd=dias.filter(d=>d<=DATA.corte), neg=f=>{const o={neg:0,dN:[]}; bd.forEach(d=>{const v=Math.round(f(d)); if(v<0){o.neg+=v;o.dN.push([d,v])}}); return o};
   const fL=o=>d=>(o.D[d]?o.D[d].size:0)-(o.MD[d]||0), fA=o=>d=>((o.VD[d]||{af:0}).af)-(o.AD[d]||0);
-  $("balSub").textContent=`${bd.length?dm(bd[0])+" a "+dm(bd[bd.length-1]):"Sin días"} · ${filtroTxt()} · solo los días bajo la meta diaria: suma de lo que faltó y, debajo, cada día (día: faltante). Integraciones contra su línea de la cuota (* = línea compartida, se mide la línea completa); afiliaciones solo por grupo. Usa "Detalle / Agrupadas" o clic en el grupo para abrir o cerrar.`;
+  $("balSub").textContent=`${bd.length?dm(bd[0])+" a "+dm(bd[bd.length-1]):"Sin días"} · ${filtroTxt()} · solo los días bajo la meta diaria: suma de lo que faltó en esos días (el detalle por día está en la tabla de arriba, "Por día" → fila Dif). Integraciones contra su línea de la cuota (* = línea compartida, se mide la línea completa); afiliaciones solo por grupo. Usa "Detalle / Agrupadas" o clic en el grupo para abrir o cerrar.`;
   const diasTxt=a=>a.length?`<div class="muted" style="font-size:11px;white-space:normal;line-height:1.35;margin-top:2px">${a.map(([d,v])=>`${+d.slice(8,10)}: ${n0(v)}`).join(" · ")}</div>`:"";
-  const celN=x=>x===null?`<td class="muted">sin meta</td>`:`<td class="${x.neg<0?"p-bad":""}" style="vertical-align:top;min-width:220px;white-space:normal"><b>${x.neg<0?n0(x.neg):"0"}</b>${x.dN.length?` <span class="muted">(${x.dN.length} ${x.dN.length===1?"día":"días"})</span>${diasTxt(x.dN)}`:""}</td>`;
+  const celN=x=>x===null?`<td class="muted">sin meta</td>`:`<td class="${x.neg<0?"p-bad":""}" style="min-width:160px"><b>${x.neg<0?n0(x.neg):"0"}</b>${x.dN.length?` <span class="muted">(${x.dN.length} ${x.dN.length===1?"día":"días"})</span>`:""}</td>`;
   const tieneMeta=o=>bd.some(d=>(o.MD[d]||0)>0);
   let bb=`<tr class="tot"><td>Total</td>${celN(neg(fL(T)))}${celN(neg(fA(T)))}</tr>`;
   Object.entries(GR).map(([k,q])=>({k,q,l:tieneMeta(q)?neg(fL(q)):null})).filter(x=>x.q.P.size||tieneMeta(x.q)).sort((x,y)=>((x.l?x.l.neg:0)-(y.l?y.l.neg:0))).forEach(({k,q,l})=>{
