@@ -159,7 +159,7 @@ html,body{overflow-x:hidden}main{box-sizing:border-box;width:100%}.card,.filters
 <label>Columnas<div class="seg" id="rCols"><button data-c="tot" class="on">Solo total</button><button data-c="dia">Por día</button></div></label>
 <label>Integraciones<div class="seg" id="rAgr"><button data-a="det" class="on">Detalle</button><button data-a="agr">Agrupadas</button></div></label></div>
 <div class="wrap"><table id="tblRint"></table></div>
-<div class="cardhead" style="margin-top:18px"><div><h3 style="margin:0">Días bajo la meta: suma de negativos</h3><div class="muted" id="balSub"></div></div></div>
+<div class="cardhead" style="margin-top:18px"><div><h3 style="margin:0">Suma de negativos (bajo la meta)</h3><div class="muted" id="balSub"></div></div></div>
 <div class="wrap"><table id="tblBal" style="max-width:760px"></table></div>
 <div class="cardhead" style="margin-top:22px"><div><h3 style="margin:0">Leads por integración por día</h3><div class="muted">Barras apiladas por grupo de integración · línea = meta diaria (forecast). Haz clic en la leyenda para ocultar o mostrar un grupo.</div></div>
 <label>Métrica<div class="seg" id="rgMet"><button data-m="ld" class="on">Leads</button><button data-m="af">Afiliaciones</button></div></label></div>
@@ -509,25 +509,23 @@ function renderRint(){
   $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
   $("tblRint").querySelectorAll("tr.grp[data-g]").forEach(tr=>tr.addEventListener("click",()=>{const g=tr.dataset.g, S=rAgr==="agr"?rAbiertos:rCerrados; S.has(g)?S.delete(g):S.add(g); renderRint()}));
   chartRint(GR,T,dias.filter(d=>d<=DATA.corte));
-  // balance: solo días bajo la meta (suma de negativos), por grupo y por integración, con el detalle de días
-  const bd=dias.filter(d=>d<=DATA.corte), neg=f=>{const o={neg:0,dN:[]}; bd.forEach(d=>{const v=Math.round(f(d)); if(v<0){o.neg+=v;o.dN.push([d,v])}}); return o};
-  const fL=o=>d=>(o.D[d]?o.D[d].size:0)-(o.MD[d]||0), fA=o=>d=>((o.VD[d]||{af:0}).af)-(o.AD[d]||0);
-  $("balSub").textContent=`${bd.length?dm(bd[0])+" a "+dm(bd[bd.length-1]):"Sin días"} · ${filtroTxt()} · solo los días bajo la meta diaria: suma de lo que faltó en esos días (el detalle por día está en la tabla de arriba, "Por día" → fila Dif). Integraciones contra su línea de la cuota (* = línea compartida, se mide la línea completa); afiliaciones solo por grupo. Usa "Detalle / Agrupadas" o clic en el grupo para abrir o cerrar.`;
-  const diasTxt=a=>a.length?`<div class="muted" style="font-size:11px;white-space:normal;line-height:1.35;margin-top:2px">${a.map(([d,v])=>`${+d.slice(8,10)}: ${n0(v)}`).join(" · ")}</div>`:"";
-  const celN=x=>x===null?`<td class="muted">sin meta</td>`:`<td class="${x.neg<0?"p-bad":""}" style="min-width:160px"><b>${x.neg<0?n0(x.neg):"0"}</b>${x.dN.length?` <span class="muted">(${x.dN.length} ${x.dN.length===1?"día":"días"})</span>`:""}</td>`;
-  const tieneMeta=o=>bd.some(d=>(o.MD[d]||0)>0);
-  let bb=`<tr class="tot"><td>Total</td>${celN(neg(fL(T)))}${celN(neg(fA(T)))}</tr>`;
-  Object.entries(GR).map(([k,q])=>({k,q,l:tieneMeta(q)?neg(fL(q)):null})).filter(x=>x.q.P.size||tieneMeta(x.q)).sort((x,y)=>((x.l?x.l.neg:0)-(y.l?y.l.neg:0))).forEach(({k,q,l})=>{
+  // suma de negativos: la Dif (real − meta al corte) de cada grupo/integración que va bajo la meta; el Total suma solo esas Dif negativas
+  $("balSub").textContent=`${dm(a)} a ${dm(hc)} · ${filtroTxt()} · se suman solo las Dif negativas (real − meta al corte) de la tabla de arriba; los grupos que van sobre la meta no restan. Integraciones contra su línea de la cuota (* = línea compartida); afiliaciones solo por grupo.`;
+  const celN=v=>v===null?`<td class="muted">sin meta</td>`:`<td class="${v<0?"p-bad":""}"><b>${v<0?n0(v):"–"}</b></td>`;
+  const gB=Object.entries(GR).map(([k,q])=>({k,q,dl:q.M>0?Math.round(q.P.size-q.M):null,da:q.A>0?Math.round(q.af-q.A):null})).filter(x=>x.q.P.size||x.q.M>0);
+  const sumN=f=>gB.reduce((s,x)=>{const v=f(x);return s+(v!==null&&v<0?v:0)},0), cN=f=>gB.filter(x=>{const v=f(x);return v!==null&&v<0}).length;
+  let bb=`<tr class="tot"><td>Total (suma de negativos)</td><td class="p-bad"><b>${n0(sumN(x=>x.dl))}</b> <span class="muted">(${cN(x=>x.dl)} grupos)</span></td><td class="p-bad"><b>${n0(sumN(x=>x.da))}</b> <span class="muted">(${cN(x=>x.da)} grupos)</span></td></tr>`;
+  gB.sort((x,y)=>(x.dl??1e9)-(y.dl??1e9)).forEach(({k,q,dl,da})=>{
     const cerrado=rAgr==="agr"?!rAbiertos.has(k):rCerrados.has(k);
-    bb+=`<tr class="grp" data-g="${k}" style="cursor:pointer"><td style="vertical-align:top">${cerrado?"▸":"▾"} ${k}</td>${celN(l)}${celN(bd.some(d=>(q.AD[d]||0)>0)?neg(fA(q)):null)}</tr>`;
+    bb+=`<tr class="grp" data-g="${k}" style="cursor:pointer"><td>${cerrado?"▸":"▾"} ${k}</td>${celN(dl)}${celN(da)}</tr>`;
     if(cerrado) return;
     lista.filter(x=>x.grupo===k&&x.n>0).sort((x,y)=>y.n-x.n).forEach(x=>{
       const li=lineOf(x.k), o=li&&LN[x.neg+"|"+li], comp=o&&o.ints.size>1;
-      const xn=o&&tieneMeta(o)?neg(d=>((comp?o.D[d]:x.D[d])?(comp?o.D[d]:x.D[d]).size:0)-(o.MD[d]||0)):null;
-      bb+=`<tr><td style="vertical-align:top">&nbsp;&nbsp;&nbsp;${x.k}${comp?" *":""}</td>${celN(xn)}<td></td></tr>`});
+      const dv=o&&o.M>0?Math.round((comp?o.P.size:x.n)-o.M):null;
+      bb+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}${comp?" *":""}</td>${celN(dv)}<td></td></tr>`});
   });
-  $("tblBal").style.maxWidth="900px";
-  $("tblBal").innerHTML=`<thead><tr><th style="text-align:left">Integración</th><th>Leads · suma de negativos</th><th>Afiliaciones · suma de negativos</th></tr></thead><tbody>${bb}</tbody>`;
+  $("tblBal").style.maxWidth="760px";
+  $("tblBal").innerHTML=`<thead><tr><th style="text-align:left">Integración</th><th>Leads · Dif negativa</th><th>Afiliaciones · Dif negativa</th></tr></thead><tbody>${bb}</tbody>`;
   $("tblBal").querySelectorAll("tr.grp[data-g]").forEach(tr=>tr.addEventListener("click",()=>{const g=tr.dataset.g, S=rAgr==="agr"?rAbiertos:rCerrados; S.has(g)?S.delete(g):S.add(g); renderRint()}));
 }
 // ---- gráfico de barras apiladas: integración (grupo) por día
