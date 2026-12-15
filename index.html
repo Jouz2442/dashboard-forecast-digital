@@ -54,6 +54,9 @@ tr.tot td{font-weight:bold;border-bottom:2px solid var(--axis)}tr.tot td[class="
 .bb{display:grid;grid-template-columns:92px 1fr 64px;align-items:center;gap:8px;margin:5px 0;font-size:13px}
 .bb .bar{height:14px;border-radius:3px;background:var(--grid);position:relative;overflow:hidden}.bb .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
 .bb .n{text-align:right;font-variant-numeric:tabular-nums}
+#tblRint th:first-child,#tblRint td:first-child,#tblBench th:first-child,#tblBench td:first-child,#tblAg th:first-child,#tblAg td:first-child{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:inset -1px 0 0 var(--grid);white-space:nowrap}
+#tblRint th:first-child,#tblBench th:first-child,#tblAg th:first-child{background:#0a5f99;z-index:3}
+#tblRint tr.grp td:first-child{background:#f2f8fb}
 .p-good{background:var(--goodbg)}.p-warn{background:var(--warnbg)}.p-bad{background:var(--badbg)}
 .muted{color:var(--ink2);font-size:12px;line-height:1.6}
 .cardhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
