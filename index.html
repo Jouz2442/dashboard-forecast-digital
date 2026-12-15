@@ -156,7 +156,8 @@ html,body{overflow-x:hidden}main{box-sizing:border-box;width:100%}.card,.filters
 <div class="tab" id="tab-rint">
 <section class="card">
 <div class="cardhead"><div><h2>Recibido x integración: leads, afiliaciones y conversión vs meta</h2><div class="muted" id="rintSub"></div></div>
-<label>Columnas<div class="seg" id="rCols"><button data-c="tot" class="on">Solo total</button><button data-c="dia">Por día</button></div></label></div>
+<label>Columnas<div class="seg" id="rCols"><button data-c="tot" class="on">Solo total</button><button data-c="dia">Por día</button></div></label>
+<label>Integraciones<div class="seg" id="rAgr"><button data-a="det" class="on">Detalle</button><button data-a="agr">Agrupadas</button></div></label></div>
 <div class="wrap"><table id="tblRint"></table></div>
 <div class="cardhead" style="margin-top:18px"><div><h3 style="margin:0">Balance de diferencias diarias vs meta</h3><div class="muted" id="balSub"></div></div></div>
 <div class="wrap"><table id="tblBal" style="max-width:760px"></table></div>
@@ -493,11 +494,13 @@ function renderRint(){
       + filaX("Meta %CR",d=>`<td>${pct(div(T.AD[d],T.MD[d]))}</td>`);
   }
   Object.entries(GR).map(([k,q])=>({k,q,n:q.P.size})).filter(x=>x.n||x.q.MR||x.q.af).sort((x,y)=>y.n-x.n||y.q.MR-x.q.MR||x.k.localeCompare(y.k)).forEach(({k,q})=>{
-    body+=`<tr class="grp"><td>${k}</td>${LC("")}${diaLd(q,1)}${resumen(q)}</tr>`;
-    lista.filter(x=>x.grupo===k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k)).forEach(x=>
+    const cerrado=rAgr==="agr"?!rAbiertos.has(k):rCerrados.has(k);
+    body+=`<tr class="grp" data-g="${k}" style="cursor:pointer" title="Clic para ${cerrado?"ver":"ocultar"} sus integraciones"><td>${cerrado?"▸":"▾"} ${k}</td>${LC("")}${diaLd(q,1)}${resumen(q)}</tr>`;
+    if(!cerrado) lista.filter(x=>x.grupo===k).sort((x,y)=>y.n-x.n||x.k.localeCompare(y.k)).forEach(x=>
       body+=`<tr><td>&nbsp;&nbsp;&nbsp;${x.k}</td>${LC([...x.calls].sort().join(", "))}${dcols.map(d=>`<td>${n0(x.D[d]?x.D[d].size:0)}</td>`).join("")}<td><b>${n0(x.n)}</b></td>${metaInt(x)}${vacio(8)}<td>${pct(div(x.n,tot))}</td></tr>`);
   });
   $("tblRint").innerHTML = head + "<tbody>" + body + pie + "</tbody>";
+  $("tblRint").querySelectorAll("tr.grp[data-g]").forEach(tr=>tr.addEventListener("click",()=>{const g=tr.dataset.g, S=rAgr==="agr"?rAbiertos:rCerrados; S.has(g)?S.delete(g):S.add(g); renderRint()}));
   chartRint(GR,T,dias.filter(d=>d<=DATA.corte));
   // balance: suma de días por encima (positivos) y por debajo (negativos) de la meta diaria, y la diferencia neta
   const bd=dias.filter(d=>d<=DATA.corte), bal=f=>{const o={pos:0,neg:0,dp:0,dn:0}; bd.forEach(d=>{const v=f(d); if(v>0){o.pos+=v;o.dp++} else if(v<0){o.neg+=v;o.dn++}}); return o};
@@ -510,7 +513,9 @@ function renderRint(){
     +`<tr class="tot"><td>Diferencia neta</td>${cel(bl.pos+bl.neg)}${cel(ba.pos+ba.neg)}</tr></tbody>`;
 }
 // ---- gráfico de barras apiladas: integración (grupo) por día
-let rgMet="ld"; const rgOff=new Set();
+let rgMet="ld", rAgr="det"; const rCerrados=new Set(), rAbiertos=new Set();
+$("rAgr").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  rAgr=b.dataset.a; rCerrados.clear(); rAbiertos.clear(); $("rAgr").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderRint()})); const rgOff=new Set();
 const RG_COL=["#0a5f99","#01a2c2","#e8833a","#6a4c93","#2a9d8f","#c9184a","#8d99ae","#f4a261","#3a86ff","#588157","#b5838d","#495057"];
 function chartRint(GR,T,ds){
   const el=$("rintChart"); if(!ds.length){el.innerHTML='<div class="muted">Sin días con datos en el rango.</div>';$("rintLeg").innerHTML="";return}
