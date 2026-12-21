@@ -119,7 +119,7 @@ html,body{overflow-x:hidden}main{box-sizing:border-box;width:100%}.card,.filters
 
 <section class="card">
 <div class="wrap"><table id="tbl"><thead><tr>
-<th id="colKey">Fecha</th><th>Forecast leads</th><th>Forecast %CR</th><th>Leads recibidos</th><th>%Cumpli forecast</th><th>%Cumpl CR</th><th>Contratante</th><th>Afiliaciones</th><th>%CR real</th><th>Densidad</th>
+<th id="colKey">Fecha</th><th>Forecast leads</th><th>Forecast %CR</th><th>Leads recibidos</th><th>%Cumpli forecast</th><th title="Leads a los que llegaríamos a fin de mes al ritmo actual: leads acumulados ÷ forecast acumulado × forecast del mes">Proyección al cierre</th><th>%Cumpl CR</th><th>Contratante</th><th>Afiliaciones</th><th>%CR real</th><th>Densidad</th>
 </tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -407,9 +407,19 @@ function render(){
   if(mesUnico){sum.flMes=MT.fl; sum.faMes=MT.fa}
   const tot = {label: parcial ? `Total al ${cd}-${MES[cm-1].toLowerCase()}` : "Total", fl:sum.flc, fa:sum.fac, ld:sum.ld, ct:sum.ct, af:sum.af};
   $("colKey").textContent = {dia:"Fecha",semana:"Semana",mes:"Mes",integ:"Integración"}[vista];
-  const tr = (r,cls="") => {const m=metricas(r);return `<tr class="${cls}"><td>${r.label}</td><td>${n0(r.fl)}</td><td>${pct(m.fcr)}</td><td>${n0(r.ld)}</td><td class="${clsP(m.cumpl)}">${pct(m.cumpl)}</td><td class="${clsP(m.cumplCr)}">${pct(m.cumplCr)}</td><td>${n0(r.ct)}</td><td>${n0(r.af)}</td><td>${pct(m.cr)}</td><td>${dec(m.dens)}</td></tr>`};
+  // proyección al cierre = leads acumulados ÷ forecast acumulado × forecast del mes (por día: acumulado hasta ese día; sin dato después del corte)
+  const fMesTot = mesUnico ? MT.fl : sum.flMes;
+  if (vista==="dia"||vista==="semana"){ const PA=new Set(); let fa=0;
+    rows.forEach(r=>{ if(r.P) r.P.forEach(x=>PA.add(x)); fa+=r.fl; const ini=vista==="dia"?r.key:r.key.slice(1);
+      r.proy = ini<=DATA.corte && fa>0 ? PA.size/fa*fMesTot : null }) }
+  else if (vista==="integ") rows.forEach(r=>{ r.proy = sum.flc>0&&r.ld ? r.ld/sum.flc*fMesTot : null });  // misma curva diaria para todas: meta mes de la integración = su parte del forecast
+  else { const cC=$("fCall").value, nC=$("fNeg").value, fmes=ym=>DATA.F.reduce((a,x)=>a+(x[0].slice(0,7)===ym&&(cC==="Total"||x[2]===cC)&&(nC==="Total"||x[1]===nC)?x[4]:0),0);
+    rows.forEach(r=>{ r.proy = r.key<DATA.corte.slice(0,7) ? r.ld : (r.key===DATA.corte.slice(0,7)&&r.flc>0 ? r.ld/r.flc*fmes(r.key) : null) }) }
+  tot.proy = sum.flc>0 ? sum.ld/sum.flc*fMesTot : null;
+  const tr = (r,cls="") => {const m=metricas(r);return `<tr class="${cls}"><td>${r.label}</td><td>${n0(r.fl)}</td><td>${pct(m.fcr)}</td><td>${n0(r.ld)}</td><td class="${clsP(m.cumpl)}">${pct(m.cumpl)}</td><td class="${clsP(r.proy!=null&&fMesTot?r.proy/fMesTot:null)}" title="${r.proy!=null&&fMesTot?pct(r.proy/fMesTot)+" del forecast del mes":""}"><b>${r.proy==null?"–":n0(Math.round(r.proy))}</b></td><td class="${clsP(m.cumplCr)}">${pct(m.cumplCr)}</td><td>${n0(r.ct)}</td><td>${n0(r.af)}</td><td>${pct(m.cr)}</td><td>${dec(m.dens)}</td></tr>`};
   const [ra0,rb0]=rango(), labTT = mesUnico ? "Total "+mesLab(mSel).toLowerCase() : "Total del rango";
   const totTot = {label:labTT, fl:sum.flMes, fa:sum.faMes, ld:sum.ld, ct:sum.ct, af:sum.af};
+  totTot.proy = tot.proy;
   document.querySelector("#tbl tbody").innerHTML = tr(tot,"tot") + (parcial?tr(totTot,"tot"):"") + rows.map(r=>tr(r)).join("");
   const mt = metricas(tot);
   const tile=(k,v,d="")=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
