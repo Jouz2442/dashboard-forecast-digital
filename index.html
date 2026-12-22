@@ -423,6 +423,7 @@ function render(){
   const [ra0,rb0]=rango(), labTT = mesUnico ? "Total "+mesLab(mSel).toLowerCase() : "Total del rango";
   const totTot = {label:labTT, fl:sum.flMes, fa:sum.faMes, ld:sum.ld, ct:sum.ct, af:sum.af};
   totTot.proy = tot.proy; totTot.pb = tot.pb;
+  if (parcial) { tot.proy = sum.ld; tot.pb = sum.flc; }  // fila "Total al <corte>": proyección al día actual (recibido vs forecast acumulado); la del cierre va en "Total <mes>"
   document.querySelector("#tbl tbody").innerHTML = tr(tot,"tot") + (parcial?tr(totTot,"tot"):"") + rows.map(r=>tr(r)).join("");
   const mt = metricas(tot);
   const tile=(k,v,d="")=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
@@ -870,5 +871,119 @@ $("fDist").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>
 addEventListener("resize",()=>render());
 render();
 </script>
+<!-- ---- asistente de preguntas: responde en el navegador con los datos del dashboard (sin servicios externos) -->
+<style>
+#botBtn{position:fixed;right:22px;bottom:22px;width:58px;height:58px;border-radius:50%;border:0;background:#0b5c9e;color:#fff;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:9998}
+#botBtn:hover{background:#094a80}
+#botBox{position:fixed;right:22px;bottom:92px;width:380px;max-width:calc(100vw - 30px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:9999;font-size:14px}
+#botBox.open{display:flex}
+#botHead{background:#0b5c9e;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+#botHead b{font-size:15px}#botHead small{opacity:.8;display:block;font-size:11px}
+#botX{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#botMsgs{flex:1;overflow-y:auto;padding:12px;background:#f4f8fb}
+.bm{margin:6px 0;padding:8px 11px;border-radius:10px;max-width:92%;line-height:1.4;white-space:normal}
+.bm.u{background:#0b5c9e;color:#fff;margin-left:auto;border-bottom-right-radius:3px}
+.bm.b{background:#fff;border:1px solid #dde6ee;border-bottom-left-radius:3px}
+.bm table{border-collapse:collapse;margin-top:6px;font-size:12px;width:100%}.bm td,.bm th{padding:3px 5px;border-bottom:1px solid #eef2f6;text-align:right}.bm td:first-child,.bm th:first-child{text-align:left}
+#botSug{padding:6px 10px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #eef2f6;background:#fff}
+#botSug button{border:1px solid #c9d6e3;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;color:#0b5c9e}
+#botForm{display:flex;border-top:1px solid #dde6ee}
+#botIn{flex:1;border:0;padding:11px;font-size:14px;outline:none}
+#botForm button{border:0;background:#0b5c9e;color:#fff;padding:0 16px;cursor:pointer}
+@media print{#botBtn,#botBox{display:none!important}}
+</style>
+<button id="botBtn" title="Preguntar al asistente">💬</button>
+<div id="botBox" role="dialog" aria-label="Asistente del dashboard">
+ <div id="botHead"><div><b>Asistente del dashboard</b><small>Responde con los datos de esta página · sin conexión externa</small></div><button id="botX" aria-label="Cerrar">×</button></div>
+ <div id="botMsgs"></div>
+ <div id="botSug"></div>
+ <form id="botForm"><input id="botIn" placeholder="Ej: ¿cuántos leads lleva SCC hoy?" autocomplete="off"><button>Enviar</button></form>
+</div>
+<script>
+(function(){
+const $b=id=>document.getElementById(id), box=$b("botBox"), msgs=$b("botMsgs");
+const nrm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const MESES=["ene","feb","mar","abr","may","jun","jul","ago","set","oct","nov","dic"];
+const iso=d=>d.toISOString().slice(0,10), addD=(s,n)=>{const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const fin=m=>{const [y,mm]=m.split("-").map(Number);return iso(new Date(Date.UTC(y,mm,0,12)))};
+const N=v=>v==null||!isFinite(v)?"–":Math.round(v).toLocaleString("es-PE"), P=v=>v==null||!isFinite(v)?"–":(v*100).toFixed(1)+"%";
+const SUG=["Resumen de hoy","¿Cuántos leads lleva cada call?","Proyección al cierre","¿Cuánto falta para la meta?","Ventas Infobip vs troncal","Ranking de calls","Leads de ayer","¿Qué integración trae más leads?"];
+function calls(){const s=new Set();DATA.F.concat(L0,V0).forEach(r=>s.add(r[2]));return [...s].filter(Boolean).sort((a,b)=>b.length-a.length)}
+// ---- entender la pregunta
+function parse(q0){
+  const q=nrm(q0), o={q};
+  for(const c of calls()){const cn=nrm(c), alt=cn.replace(/\s+/g,""); if(q.includes(cn)||q.replace(/\s+/g,"").includes(alt)||(cn==="biznes 2"&&/biznes ?2|biznes ?2\.0|b2\b/.test(q))||(cn==="tcontakto"&&/tcontact|t contact|\btk\b/.test(q))){o.call=c;break}}
+  if(/salud/.test(q)) o.neg="Salud"; else if(/onco/.test(q)) o.neg="Oncología";
+  if(/infobip/.test(q)&&/troncal/.test(q)) o.vs=true; else if(/infobip/.test(q)) o.canal="Infobip"; else if(/troncal/.test(q)) o.canal="Troncal";
+  const corte=DATA.corte, mesC=corte.slice(0,7);
+  let m=q.match(/del?\s+(\d{1,2})\s*(?:de\s+\w+\s*)?(?:al|a|hasta)\s+(?:el\s+)?(\d{1,2})/);
+  const mesTxt=MESES.findIndex(x=>new RegExp("\\b"+x).test(q)), ym=mesTxt>=0?(()=>{let y=+corte.slice(0,4);const mm=mesTxt+1; if(mm>+corte.slice(5,7)) y--; return y+"-"+String(mm).padStart(2,"0")})():mesC;
+  const d2=(ym,d)=>ym+"-"+String(d).padStart(2,"0");
+  if(m){o.a=d2(ym,+m[1]);o.b=d2(ym,+m[2]);o.lab=`del ${+m[1]} al ${+m[2]}`}
+  else if(/\bhoy\b/.test(q)){o.a=o.b=corte;o.lab="hoy ("+dm(corte)+")"}
+  else if(/antier|anteayer/.test(q)){o.a=o.b=addD(corte,-2);o.lab=dm(o.a)}
+  else if(/\bayer\b/.test(q)){o.a=o.b=addD(corte,-1);o.lab="ayer ("+dm(o.a)+")"}
+  else if(/semana/.test(q)){o.a=addD(corte,-6);o.b=corte;o.lab="últimos 7 días"}
+  else if(/quincena/.test(q)){o.a=mesC+"-01";o.b=mesC+"-15"<corte?mesC+"-15":corte;o.lab="1ra quincena"}
+  else if((m=q.match(/\b(?:el|dia|del)\s+(\d{1,2})\b/))||(m=q.match(/\b(\d{1,2})\s*(?:de\s+)?(?:\/|-)?\s*(?:ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)/))){o.a=o.b=d2(ym,+m[1]);o.lab=dm(o.a)}
+  else {o.a=ym+"-01";o.b=ym===mesC?corte:fin(ym);o.lab=ym===mesC?`del 1 al ${dm(corte)}`:mesLab(ym)}
+  o.ym=o.a.slice(0,7);
+  return o;
+}
+// ---- cálculos (forecast según los botones Forecast 1/2 y 59%/Flat que estén activos)
+function calc(o,ex={}){
+  const c=ex.call!==undefined?ex.call:o.call, n=o.neg, k=ex.canal!==undefined?ex.canal:o.canal;
+  const ok=r=>(!c||r[2]===c)&&(!n||r[1]===n), inR=r=>r[0]>=o.a&&r[0]<=o.b;
+  const P=new Set(); L0.forEach(r=>{if(ok(r)&&inR(r)&&(!k||r[5]===k))P.add(r[4])});
+  let fl=0,fa=0,fm=0,fam=0,ct=0,af=0;
+  DATA.F.forEach(r=>{if(!ok(r))return; if(inR(r)){fl+=r[4];fa+=r[5]} if(r[0].slice(0,7)===o.ym){fm+=r[4];fam+=r[5]}});
+  V0.forEach(r=>{if(ok(r)&&inR(r)&&(!k||r[7]===k||r[7]==="Ambos")){ct+=r[4];af+=r[5]}});
+  // forecast hasta el corte para la proyección
+  const hc=o.b<DATA.corte?o.b:DATA.corte; let fc=0; DATA.F.forEach(r=>{if(ok(r)&&r[0]>=o.ym+"-01"&&r[0]<=hc)fc+=r[4]});
+  const Pm=new Set(); L0.forEach(r=>{if(ok(r)&&r[0]>=o.ym+"-01"&&r[0]<=hc&&(!k||r[5]===k))Pm.add(r[4])});
+  return {ld:P.size,fl,fa,fm,fam,ct,af,cr:ct&&P.size?ct/P.size:null,cra:P.size?af/P.size:null,cum:fl?P.size/fl:null,cumA:fa?af/fa:null,dens:ct?af/ct:null,proy:fc?Pm.size/fc*fm:null,ldMes:Pm.size};
+}
+const filtro=o=>[o.call||"todos los calls",o.neg||"",o.canal?"solo "+o.canal:""].filter(Boolean).join(" · ");
+function tabla(head,rows){return `<table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`}
+function porCall(o,f){return calls().map(c=>({c,...calc(o,{call:c})})).filter(x=>x.ld||x.fl||x.ct).sort(f)}
+function responder(q0){
+  const o=parse(q0), q=o.q, t=()=>calc(o), sub=`<div style="color:#667;font-size:12px;margin-top:4px">${o.lab} · ${filtro(o)}</div>`;
+  if(/^(hola|buen|hey)/.test(q)) return "¡Hola! Pregúntame por leads, ventas, afiliaciones, %CR, cumplimiento, proyección o Infobip vs troncal, por call, negocio y fecha.";
+  if(/ayuda|que puedo|que sabes|ejemplo/.test(q)) return "Puedo responder cosas como:<br>• ¿Cuántos leads lleva BIZNES hoy?<br>• Afiliaciones de SCC del 1 al 15<br>• %CR de Salud esta semana<br>• Proyección al cierre de BIZNES 2<br>• Ventas Infobip vs troncal<br>• Ranking de calls · Leads de ayer por call<br>Uso los datos de esta página (actualizado "+DATA.actualizado+").";
+  if(/integracion|fuente/.test(q)){
+    const G={}; L0.forEach(r=>{if((!o.call||r[2]===o.call)&&(!o.neg||r[1]===o.neg)&&r[0]>=o.a&&r[0]<=o.b&&(!o.canal||r[5]===o.canal))(G[r[3]]=G[r[3]]||new Set()).add(r[4])});
+    const rs=Object.entries(G).map(([g,s])=>[g,s.size]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    return rs.length?`Integraciones con más leads:${tabla(["Integración","Leads"],rs.map(r=>[r[0],N(r[1])]))}${sub}`:"No encontré leads para ese filtro."+sub }
+  if(o.vs||(/canal/.test(q))){
+    const a=calc(o,{canal:"Troncal"}), b=calc(o,{canal:"Infobip"});
+    return `Troncal vs Infobip:${tabla(["","Troncal","Infobip","Dif"],[["Leads",N(a.ld),N(b.ld),N(b.ld-a.ld)],["Contratantes",N(a.ct),N(b.ct),N(b.ct-a.ct)],["Afiliaciones",N(a.af),N(b.af),N(b.af-a.af)],["%CR",P(a.cr),P(b.cr),""]])}<div style="font-size:12px;color:#667">Las ventas toman el canal del lead de la misma persona; si entró por los dos, cuenta en ambos.</div>${sub}` }
+  if(/ranking|mejor|peor|cada call|por call|todos los calls|calls/.test(q)&&!o.call){
+    const af=/afili|venta|contrat|cr\b|conversion/.test(q);
+    const rs=porCall(o,af?(x,y)=>(y.cumA||0)-(x.cumA||0):(x,y)=>(y.cum||0)-(x.cum||0));
+    return (af?`Calls por % cumplimiento de afiliaciones:`:`Calls por % cumplimiento de leads:`)+tabla(af?["Call","Afil.","Meta","% Cumpl"]:["Call","Leads","Meta","% Cumpl"],rs.map(x=>af?[x.c,N(x.af),N(x.fa),P(x.cumA)]:[x.c,N(x.ld),N(x.fl),P(x.cum)]))+sub }
+  const r=t();
+  if(/proyecc|cierre|llegar|terminar|fin de mes/.test(q)) return `Al ritmo actual cerraríamos ${o.ym===DATA.corte.slice(0,7)?"el mes":mesLab(o.ym)} con <b>${N(r.proy)} leads</b> (${P(r.proy&&r.fm?r.proy/r.fm:null)} del forecast de ${N(r.fm)}).${sub}<div style="font-size:12px;color:#667">Proyección = leads acumulados ÷ forecast acumulado × forecast del mes.</div>`;
+  if(/falta|faltan|necesit|diario|por dia/.test(q)){const dias=Math.max(0,(+fin(o.ym).slice(8))-(+DATA.corte.slice(8))), f=r.fm-r.ldMes;
+    return f>0?`Faltan <b>${N(f)} leads</b> para el forecast del mes (${N(r.fm)}; van ${N(r.ldMes)}). Quedan ${dias} día${dias===1?"":"s"} después del corte: unos <b>${N(dias?f/dias:f)} leads diarios</b>.${sub}`:`Ya se superó el forecast del mes: ${N(r.ldMes)} leads vs ${N(r.fm)} (+${N(-f)}).${sub}` }
+  if(/densidad/.test(q)) return `Densidad: <b>${r.dens?r.dens.toFixed(2):"–"}</b> afiliaciones por contratante (${N(r.af)} afil. ÷ ${N(r.ct)} contr.).${sub}`;
+  if(/%|cr\b|conversion|tasa/.test(q)) return `%CR real: <b>${P(r.cr)}</b> (contratantes ÷ leads = ${N(r.ct)} ÷ ${N(r.ld)}); con afiliaciones ${P(r.cra)}. Forecast %CR: ${P(r.fl?r.fa/r.fl:null)}.${sub}`;
+  if(/afili|alta/.test(q)) return `Afiliaciones: <b>${N(r.af)}</b> de una meta de ${N(r.fa)} (${P(r.cumA)}). Contratantes: ${N(r.ct)}.${sub}`;
+  if(/venta|contrat/.test(q)) return `Contratantes: <b>${N(r.ct)}</b> · afiliaciones ${N(r.af)} (meta ${N(r.fa)}, ${P(r.cumA)}).${sub}`;
+  if(/meta|forecast|cuota/.test(q)&&!/lead/.test(q)) return `Forecast: <b>${N(r.fl)} leads</b> y ${N(r.fa)} altas en el periodo; del mes completo ${N(r.fm)} leads y ${N(r.fam)} altas.${sub}`;
+  if(/cumpl|avance|vamos|como va/.test(q)&&!/lead/.test(q)) return `Cumplimiento de leads <b>${P(r.cum)}</b> (${N(r.ld)} de ${N(r.fl)}) y de afiliaciones <b>${P(r.cumA)}</b> (${N(r.af)} de ${N(r.fa)}).${sub}`;
+  if(/lead|cuanto|cuantos|recib|llegaron/.test(q)) return `Leads recibidos: <b>${N(r.ld)}</b> vs forecast ${N(r.fl)} (${P(r.cum)}).${sub}`;
+  if(/resumen|hoy|general|todo/.test(q)||o.call||o.neg) return `${tabla(["","Real","Meta","% Cumpl"],[["Leads",N(r.ld),N(r.fl),P(r.cum)],["Afiliaciones",N(r.af),N(r.fa),P(r.cumA)],["Contratantes",N(r.ct),"",""]])}%CR ${P(r.cr)} · densidad ${r.dens?r.dens.toFixed(2):"–"} · proyección al cierre ${N(r.proy)} leads.${sub}`;
+  return "No entendí la pregunta. Prueba con palabras como <i>leads, ventas, afiliaciones, %CR, proyección, falta, ranking, Infobip</i>, un call (BIZNES, SCC…) y una fecha (hoy, ayer, el 15, del 1 al 10). Escribe <i>ayuda</i> para ver ejemplos.";
+}
+function add(t,cls){const d=document.createElement("div");d.className="bm "+cls;d.innerHTML=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+function preguntar(q){if(!q.trim())return;const s=document.createElement("div");s.className="bm u";s.textContent=q;msgs.appendChild(s);let r;try{r=responder(q)}catch(e){r="Tuve un problema con esa pregunta ("+e.message+")."}add(r,"b")}
+$b("botSug").innerHTML=SUG.map(s=>`<button type="button">${s}</button>`).join("");
+$b("botSug").addEventListener("click",e=>{if(e.target.tagName==="BUTTON")preguntar(e.target.textContent)});
+$b("botForm").addEventListener("submit",e=>{e.preventDefault();preguntar($b("botIn").value);$b("botIn").value=""});
+$b("botBtn").addEventListener("click",()=>{box.classList.toggle("open");if(box.classList.contains("open")){if(!msgs.children.length)add("Hola 👋 Soy el asistente del dashboard. Pregúntame por leads, ventas, %CR, proyección o Infobip vs troncal. Datos al "+dm(DATA.corte)+" (actualizado "+DATA.actualizado+").","b");$b("botIn").focus()}});
+$b("botX").addEventListener("click",()=>box.classList.remove("open"));
+})();
+</script>
+
 </body>
 </html>
