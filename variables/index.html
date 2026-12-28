@@ -77,7 +77,7 @@
 .w-main>.vr-seg{align-self:flex-start}.w-tabs{display:flex;flex-wrap:wrap;gap:10px}.w-tabs button{font:inherit;font-size:13px;font-weight:700;padding:11px 18px;border-radius:10px;border:1px solid #d9e1ec;background:#fff;color:#263954;cursor:pointer}
 .w-tabs button[aria-selected=true]{background:#172b4d;color:#fff;border-color:#172b4d}
 .w-tab{display:flex;flex-direction:column;gap:18px}.w-tab[hidden]{display:none}
-.vr-kpis{border:0;gap:11px;grid-template-columns:repeat(3,minmax(0,1fr))}.vr-k{display:flex;flex-direction:column;justify-content:space-between}.vr-k,.vr-k:first-child,.vr-k:nth-child(4){background:#fff;border:1px solid var(--color-border-line);border-left:4px solid #2457a7;border-radius:12px;padding:15px 16px}
+.vr-k[hidden]{display:none}.vr-kpis .vr-bt,.vr-kpis .vr-bt:nth-child(4){background:#eef3fa}.vr-kpis{border:0;gap:11px;grid-template-columns:repeat(3,minmax(0,1fr))}.vr-k{display:flex;flex-direction:column;justify-content:space-between}.vr-k,.vr-k:first-child,.vr-k:nth-child(4){background:#fff;border:1px solid var(--color-border-line);border-left:4px solid #2457a7;border-radius:12px;padding:15px 16px}
 .vr-n{font-weight:700;font-size:26px;margin:6px 0 2px}.vr-k h3{font-weight:700}
 .vr-h{color:#263954}.w-tab>section:not(.vr-kpis):not(#variables):not(#bench):not(#proy):not(#rmk):not(#hpmp):not(#antig):not(#exito):not(#unoauno),.vr-two>section{background:#fff;border:1px solid var(--color-border-line);border-radius:12px;padding:17px;min-width:0}
 .w-cruce>section{background:#fff;border:1px solid var(--color-border-line);border-radius:12px;padding:17px;margin-top:12px;color:var(--color-fg)}.g-f{gap:14px!important}.en-base>.vr-note,.en-cargas>.vr-filters,.en-cargas>#segmento{display:none}.vr-two{gap:14px}.vr-note{background:#fff8e6;border-color:#f0dcae;margin:0}.vr-box text.v{stroke:#fff}
@@ -101,7 +101,7 @@
  <button type="button" class="vr-reset">Restablecer</button>
 </div>
 
-<p class="vr-note" id="nota-programa" hidden>Con un programa elegido, la base queda reducida a quienes lo compraron, igual que en Power BI. Las ventas y los clientes son válidos; los porcentajes no son comparables con el resto.</p>
+<p class="vr-note" id="nota-programa" hidden>Con un programa elegido, la base queda reducida a quienes lo compraron, igual que en Power BI. Las ventas y los clientes son válidos; los porcentajes no son comparables con el resto. Para la conversión real mira en el resumen los cuadros <b>sobre base total</b>.</p>
 <p class="vr-note" id="nota-elite" hidden>La base Elite no tiene ninguna gestión registrada en el archivo, por eso sus porcentajes salen en cero. Si la sumas con Afiliados, baja los porcentajes del total.</p>
 <nav class="w-tabs" role="tablist"><button type="button" role="tab" data-tab="resumen" aria-selected="true">01 · RESUMEN EJECUTIVO</button><button type="button" role="tab" data-tab="perfiles" aria-selected="false">02 · EL MEJOR DE CADA VARIABLE</button><button type="button" role="tab" data-tab="analisis" aria-selected="false">03 · ANÁLISIS DE VARIABLES</button><button type="button" role="tab" data-tab="tablas" aria-selected="false">04 · DETALLE</button><button type="button" role="tab" data-tab="meses" aria-selected="false">05 · BENCHMARK VS MESES</button><button type="button" role="tab" data-tab="base" aria-selected="false">06 · BASE Y PROYECCIÓN</button><button type="button" role="tab" data-tab="cargas" aria-selected="false">07 · CARGAS: BASE VS RMK</button><button type="button" role="tab" data-tab="precio" aria-selected="false">08 · HIGH PRICE VS MID PRICE</button><button type="button" role="tab" data-tab="antiguedad" aria-selected="false">09 · ANTIGÜEDAD DE LA BASE</button></nav>
 <div class="w-tab" id="resumen">
@@ -110,6 +110,9 @@
  <div class="vr-k" id="k-ventas" data-embeddable><h3>Ventas (afiliaciones)</h3><span class="vr-n" data-draw="num" data-m="ventas" data-source="actual" data-field="ventas" data-row="0">—</span><span class="vr-d" data-draw="delta" data-m="ventas" data-source="actual" data-field="d_ventas" data-row="0">—</span></div>
  <div class="vr-k" id="k-hp" data-embeddable><h3>Ventas HP (Oncopro + Oncoplus)</h3><span class="vr-n" data-draw="num" data-m="hp">—</span><span class="vr-d" data-draw="delta" data-m="hp">—</span><span class="vr-d" data-draw="parthp"></span></div>
  <div class="vr-k" id="k-clientes" data-embeddable><h3>Clientes con venta</h3><span class="vr-n" data-draw="num" data-m="clientes" data-source="actual" data-field="clientes" data-row="0">—</span><span class="vr-d" data-draw="delta" data-m="clientes" data-source="actual" data-field="d_clientes" data-row="0">—</span></div>
+ <div class="vr-k vr-bt" id="k-aft" hidden data-embeddable><h3>% Conv. AF sobre base total (ventas / base total)</h3><span class="vr-n" data-draw="num" data-m="aft">—</span><span class="vr-d" data-draw="btsub" data-m="aft"></span><span class="vr-d" data-draw="delta" data-m="aft">—</span></div>
+ <div class="vr-k vr-bt" id="k-convt" hidden data-embeddable><h3>% Conv. CT sobre base total (clientes / base total)</h3><span class="vr-n" data-draw="num" data-m="convt">—</span><span class="vr-d" data-draw="btsub" data-m="convt"></span><span class="vr-d" data-draw="delta" data-m="convt">—</span></div>
+ <div class="vr-k vr-bt" id="k-baset" hidden data-embeddable><h3>Base total</h3><span class="vr-n" data-draw="num" data-m="qt">—</span><span class="vr-d" data-draw="btsub" data-m="qt"></span><span class="vr-d" data-draw="delta" data-m="qt">—</span></div>
  <div class="vr-k" id="k-conv" data-embeddable><h3>% Conv. CT (clientes / base)</h3><span class="vr-n" data-draw="num" data-m="conv" data-source="actual" data-field="conv" data-row="0">—</span><span class="vr-d" data-draw="delta" data-m="conv" data-source="actual" data-field="d_conv" data-row="0">—</span></div>
  <div class="vr-k" id="k-af" data-embeddable><h3>% Conv. AF (afiliaciones / base)</h3><span class="vr-n" data-draw="num" data-m="af" data-source="actual" data-field="af" data-row="0">—</span><span class="vr-d" data-draw="delta" data-m="af" data-source="actual" data-field="d_af" data-row="0">—</span></div>
  <div class="vr-k" id="k-contac" data-embeddable><h3>% Contactabilidad</h3><span class="vr-n" data-draw="num" data-m="contac" data-source="actual" data-field="contac" data-row="0">—</span><span class="vr-d" data-draw="delta" data-m="contac" data-source="actual" data-field="d_contac" data-row="0">—</span></div>
@@ -231,7 +234,7 @@ const DS={af:['aporte','depto','canal','genero','edad','tarjeta','qafil','perfil
 const FC0={cmodo:'base',cmes:'',cini:['Bases Propias'],ccalls:[],cseg:'',cperf:[],cbase:[],ctipo:'',cprog:[]},FH0={hmes:'',hini:['Bases Propias'],hcalls:[],hseg:''};
 const DEF={seg:'af',mes:'ULTIMO',call:[],perfil:[],programa:[],base:['AFILIADOS'],dim:'canal',met:'conv',grp:'pbi',gan:'ventas',bmes:'',bn:3,bm:'ventas',bdim:'aporte',pmes:'',pn:1,pex:null,...FC0,...FH0,ames:''};
 const P=()=>({...DEF,...dash.params()});
-const PCT=new Set(['contac','cv','cnv','nct','nc','rm','conv','af']);
+const PCT=new Set(['contac','cv','cnv','nct','nc','rm','conv','af','convt','aft']);
 const f0=d3.format(',.0f'),f2=d3.format('.2f'),f1=d3.format('.1f');
 const fmt=(k,v)=>v==null?'—':PCT.has(k)?f2(v)+' %':k==='densidad'||k==='intentos'?f2(v):f0(v);
 const cap=s=>s?s[0]+s.slice(1).toLowerCase():s;
@@ -248,9 +251,12 @@ const elegir=(rows,p0,sin,pbi)=>{const p={...p0,mes:mesDe(rows,p0)};return rows.
 const I=['datos'];
 dash.calc('opciones',{inputs:I,title:'Opciones de filtros',description:'Valores disponibles en cada filtro.',fn:(datos)=>{const p=P(),t=datos.filter(r=>r.segmento===p.seg&&r.dim==='total');return ['mes','call','perfil','programa','base'].flatMap(k=>[...new Set(t.map(r=>r[k]))].filter(Boolean).sort((a,b)=>k==='mes'?d3.descending(a,b):d3.ascending(a,b)).map(v=>({filtro:k,valor:v})))}});
 dash.calc('actual',{inputs:I,title:'Indicadores de la selección',description:'Totales con los filtros elegidos y su cambio frente al mes anterior.',fn:(datos)=>{const p=P(),mes=mesDe(datos,p),t=elegir(datos,p,'mes').filter(r=>r.dim==='total');
- const a=medir(t.filter(r=>!mes.length||mes.includes(r.mes))),pm=mes.length===1?mesAnt(mes[0]):null,pr=t.filter(r=>r.mes===pm),b=pr.length?medir(pr):null,o={mes,previo:b?pm:null,...a};
- for(const k of ['ventas','hp','clientes','q'])o['d_'+k]=b&&b[k]?100*(a[k]-b[k])/b[k]:null;
- for(const k of ['conv','af','contac','densidad','intentos'])o['d_'+k]=b&&b[k]!=null&&a[k]!=null?a[k]-b[k]:null;return [o]}});
+ const a=medir(t.filter(r=>!mes.length||mes.includes(r.mes))),pm=mes.length===1?mesAnt(mes[0]):null,pr=t.filter(r=>r.mes===pm),b=pr.length?medir(pr):null;
+  // Con programa elegido: las mismas ventas sobre la base completa, con los demas filtros iguales
+  const bt=elegir(datos,{...p,programa:[]},'mes').filter(r=>r.dim==='total'),conBase=(m,f)=>{m.qt=d3.sum(bt.filter(f),r=>+r.q);m.convt=m.qt?100*m.clientes/m.qt:null;m.aft=m.qt?100*m.ventas/m.qt:null};
+  conBase(a,r=>!mes.length||mes.includes(r.mes));if(b)conBase(b,r=>r.mes===pm);const o={mes,previo:b?pm:null,...a};
+ for(const k of ['ventas','hp','clientes','q','qt'])o['d_'+k]=b&&b[k]?100*(a[k]-b[k])/b[k]:null;
+ for(const k of ['conv','af','convt','aft','contac','densidad','intentos'])o['d_'+k]=b&&b[k]!=null&&a[k]!=null?a[k]-b[k]:null;return [o]}});
 dash.calc('embudo',{inputs:I,title:'Embudo de gestión',description:'Registros por etapa con los filtros elegidos.',fn:(datos)=>{const m=medir(elegir(datos,P()).filter(r=>r.dim==='total'));return [['Base',m.q],['Gestionados',m.gest],['Contactados',m.n_contac],['Contacto válido',m.n_cv],['Clientes con venta',m.clientes]].map(([etapa,n])=>({etapa,n,pct:m.q?100*n/m.q:0}))}});
 dash.calc('meses',{inputs:I,title:'Resultado por mes',description:'Indicadores por mes con los demás filtros.',fn:(datos)=>{const t=elegir(datos,P(),'mes').filter(r=>r.dim==='total');return d3.groups(t,r=>r.mes).sort((a,b)=>d3.ascending(a[0],b[0])).map(([mes,r])=>({mes,calls:[...new Set(r.map(x=>x.call))].sort().join(', '),...medir(r)}))}});
 dash.calc('calls',{inputs:I,title:'Resultado por call',description:'Indicadores por call con los demás filtros.',fn:(datos)=>{const t=elegir(datos,P(),'call').filter(r=>r.dim==='total');return d3.groups(t,r=>r.call).map(([call,r])=>({call,...medir(r)})).sort((a,b)=>b.conv-a.conv)}});
@@ -281,7 +287,7 @@ dash.draw('mes',el=>{const a=act();el.textContent=a?textoMes(a.mes):'—'});
 dash.draw('mesprev',el=>{const a=act();el.textContent=a&&a.previo?nomMes(a.previo).toLowerCase():'—'});
 dash.draw('mov',el=>{const a=act(),d=a&&a.d_ventas;el.textContent=d==null?'—':Math.abs(d)<.05?'no cambiaron':(d>0?'subieron ':'bajaron ')+f1(Math.abs(d))+' %'});
 dash.draw('delta',el=>{const a=act(),m=el.dataset.m,d=a&&a['d_'+m];el.classList.remove('vr-up','vr-down');if(d==null){el.textContent=a?'sin mes anterior':'—';return}
- const s=(d>=0?'+':'−')+(['ventas','hp','clientes','q'].includes(m)?f1(Math.abs(d))+' %':f2(Math.abs(d))+(m==='densidad'||m==='intentos'?'':' pp'));el.textContent=s+' vs. '+nomMes(a.previo).toLowerCase();if(m!=='q'&&m!=='intentos'&&Math.abs(d)>=.005)el.classList.add(d>0?'vr-up':'vr-down')});
+ const s=(d>=0?'+':'−')+(['ventas','hp','clientes','q','qt'].includes(m)?f1(Math.abs(d))+' %':f2(Math.abs(d))+(m==='densidad'||m==='intentos'?'':' pp'));el.textContent=s+' vs. '+nomMes(a.previo).toLowerCase();if(m!=='q'&&m!=='qt'&&m!=='intentos'&&Math.abs(d)>=.005)el.classList.add(d>0?'vr-up':'vr-down')});
 const TODOS={mes:'Todos los meses',call:'Todos',perfil:'Todos',programa:'Todos',base:'Todas'};
 const etiqueta=(k,v,seg)=>k==='mes'?nomMes(v)+' '+v.slice(0,4):k==='base'?cap(v):k==='perfil'?(seg==='na'?(v==='1'?'Ex afiliado':'No ex afiliado'):(v==='1'?'Aportante':'No aportante')):v;
 const cerrar=(menos)=>document.querySelectorAll('.ms').forEach(m=>{if(m===menos)return;m.querySelector('.ms-p').hidden=true;m.querySelector('.ms-b').setAttribute('aria-expanded','false')});
@@ -433,6 +439,7 @@ dash.draw('pvars',el=>{const y=Y();if(!y||!y.con.length)return el.replaceChildre
   const c=document.createElement('div');c.className='p-card';const h=document.createElement('h3');h.textContent=d==='aporte'?(P().seg==='na'?'Ex afiliado / No ex afiliado':'Aportante / No aportante'):BD[d];const t=document.createElement('table');t.className='p-t';const f=(tag,xs,cl)=>{const tr=document.createElement('tr');if(cl)tr.className=cl;xs.forEach(x=>{const e=document.createElement(tag);e.textContent=x;tr.append(e)});return tr};
   const mx=d3.max(s,x=>x.ventas)||1,H=document.createElement('thead'),Bd=document.createElement('tbody');H.append(f('th',['Segmento','Base','% base','% Conv. AF','Ventas proy.']));for(const x of [...s,tot]){const tr=f('td',[x.nombre,f0(x.q),f1(100*x.q/tot.q)+' %',f2(100*x.ventas/x.q)+' %',f0(x.ventas)],x===tot?'p-tot':'');if(x!==tot)tr.lastChild.style.background=`color-mix(in srgb, #2457a7 ${Math.round(28*x.ventas/mx)}%, transparent)`;Bd.append(tr)}
   t.append(H,Bd);const sc=document.createElement('div');sc.className='p-sc';sc.append(t);c.append(h,sc);return c}))});
+dash.draw('btsub',el=>{const a=act(),m=el.dataset.m;el.textContent=!a?'':m==='aft'?`${f0(a.ventas)} ventas de ${f0(a.qt)} registros`:m==='convt'?`${f0(a.clientes)} clientes de ${f0(a.qt)} registros`:'todos los registros, compren o no'});
 dash.draw('parthp',el=>{const a=act();el.textContent=a&&a.ventas?f1(100*a.hp/a.ventas)+' % de las ventas':''});
 const F=n=>dash.data(n).data,EL=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},pc=(a,b)=>b?f1(100*a/b)+' %':'—';
 const SM=(rs,k='cargas')=>d3.sum(rs,r=>r[k]),mm=k=>nomMes(k).toLowerCase();
@@ -552,7 +559,7 @@ document.querySelectorAll('.vr-seg [data-grp]').forEach(b=>b.addEventListener('c
 document.querySelectorAll('.vr-seg [data-met]').forEach(b=>b.addEventListener('click',()=>dash.setParams({met:b.dataset.met})));
 document.querySelectorAll('.vr-reset').forEach(b=>b.addEventListener('click',()=>{dash.setParams({mes:'ULTIMO',call:[],perfil:[],programa:[],base:['AFILIADOS']})}));
 dash.onData(()=>{const p=P(),na=p.seg==='na',a=act();const h=(s,v)=>document.querySelectorAll(s).forEach(e=>{e.hidden=v});
- h('.vr-af',na);h('.vr-na',!na);h('#nota-programa',!lista(p.programa).length);h('#nota-elite',na||(lista(p.base).length===1&&lista(p.base)[0]==='AFILIADOS'));h('.vr-cv',!!lista(p.programa).length);h('.vr-prev',!(a&&a.previo));
+ h('.vr-af',na);h('.vr-na',!na);h('#nota-programa',!lista(p.programa).length);h('.vr-bt',!lista(p.programa).length);h('#nota-elite',na||(lista(p.base).length===1&&lista(p.base)[0]==='AFILIADOS'));h('.vr-cv',!!lista(p.programa).length);h('.vr-prev',!(a&&a.previo));
  document.querySelectorAll('.vr-seg [data-seg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===p.seg));
  document.querySelectorAll('.vr-seg [data-k]').forEach(b=>b.setAttribute('aria-pressed',p[b.dataset.k]===b.dataset.v));document.querySelectorAll('.vr-seg [data-pn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pn===p.pn));document.querySelectorAll('.vr-seg [data-bn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bn===p.bn));document.querySelectorAll('.vr-seg [data-bm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bm===p.bm));
  document.querySelectorAll('.vr-seg [data-gan]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gan===p.gan));const gv=p.gan==='ventas'||p.gan==='hp';h('.g-ventas',!gv);h('.g-conv',gv);h('.g-min',p.gan==='contac');h('.g-con',p.gan!=='contac');
